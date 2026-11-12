@@ -419,6 +419,32 @@ body{font-family:var(--f);color:var(--paper);background:var(--night);
 .chat .btn{padding:12px 4px;font-size:13px}
 .order-guide{font-weight:900;font-size:14px;text-align:center;color:var(--gold)}
 .order-guide.wait{color:#b9a68f}
+/* 注文シート：上に「客のセリフ」と「ハンディ」を並べ、卓番号と指示文は下に */
+.sh-head .sh-alert{flex:1;min-width:0;font-size:11px;padding:3px 6px}
+.sh-head .btn.small{flex:none}
+.sh-info{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;line-height:1.3}
+.sh-info .sh-title{flex:none;font-size:13px;opacity:.85}
+.sh-info .order-guide{font-size:13px}
+.handy-tip{font-size:10.5px;font-weight:700;color:#b9c2d3;text-align:center;line-height:1.2}
+#sheet .speech .speaker{font-size:36px}
+#sheet .speech .lines{height:clamp(88px,15vh,190px)}
+#sheet .speech .line{font-size:16px;padding:3px 9px}
+#sheet .handy{padding:17px 8px 7px;gap:6px}
+#sheet .handy::before{top:4px}
+#sheet .lcd{padding:3px 7px}
+#sheet .lcd-head{font-size:12px}
+#sheet .lcd-body{min-height:38px;max-height:64px;font-size:14px}
+#sheet .tab{padding:5px;font-size:13px}
+#sheet .hk.item{min-height:clamp(42px,6.3vh,60px);padding:2px}
+#sheet .hk.q{padding:4px 0;font-size:17px}
+#sheet .hk.ask,#sheet .hk.cancel,#sheet .hk.send{padding:7px 4px}
+@media (max-height:620px){
+  #sheet{gap:5px;padding-top:7px}
+  #sheet .speech .lines{height:76px}
+  #sheet .speech .line{font-size:15px}
+  #sheet .hk.item{min-height:38px}
+  #sheet .hk.item small{display:none}
+}
 .sh-foot{display:flex;gap:8px;margin-top:2px}
 .sh-foot .btn{flex:1}
 
@@ -1557,12 +1583,10 @@ function openOrder(g) {
   const sheet = $('sheet');
   sheet.innerHTML = `
     <div class="sh-head">
-      <div class="sh-title">${TX.sheetTitle(g)}</div>
+      <div class="sh-alert" id="shAlert"></div>
       <button class="btn small" data-act="later">あとで</button>
     </div>
-    <div class="sh-alert" id="shAlert"></div>
     <div class="speech"><div class="speaker">${headHTML(g.looks[0])}</div><div class="lines" id="lines"></div></div>
-    <div class="order-guide wait" id="orderGuide">${chat ? '💬 雑談が始まった…' : T.hide ? '💨 早口！すぐ聞き取れなくなるので急いで' : TX.listen}</div>
     <div class="chat ${chat ? '' : 'hidden'}" id="chatBox">
       <button class="btn" data-act="chat" data-r="smile">${TX.chatBtns[0]}</button>
       <button class="btn" data-act="chat" data-r="cold">${TX.chatBtns[1]}</button>
@@ -1570,7 +1594,7 @@ function openOrder(g) {
     </div>
     <div class="handy ${chat ? 'hidden' : ''}" id="handy">
       <div class="lcd">
-        <div class="lcd-head"><span>卓 ${String(g.table + 1).padStart(2, '0')}</span><span id="lcdCount"></span></div>
+        <div class="lcd-head"><span>伝票</span><span id="lcdCount"></span></div>
         <div class="lcd-body" id="ticketList"></div>
       </div>
       <div class="tabs" id="tabs"></div>
@@ -1581,6 +1605,11 @@ function openOrder(g) {
         <button class="hk cancel" data-act="cancel" id="cancelBtn" disabled>取消</button>
         <button class="hk send" data-act="submit" id="submitBtn" disabled>送信</button>
       </div>
+      <div class="handy-tip">数量 → 品の順に押す／間違えたら伝票の行をタップ → 取消</div>
+    </div>
+    <div class="sh-info">
+      <div class="sh-title">${TX.sheetTitle(g)}</div>
+      <div class="order-guide wait" id="orderGuide">${chat ? '💬 雑談が始まった…' : T.hide ? '💨 早口！すぐ聞き取れなくなるので急いで' : TX.listen}</div>
     </div>`;
   showSheet();
   renderHandy();
@@ -1650,7 +1679,7 @@ function renderTicket() {
   const cur = cursorId(m, ids);
   el.innerHTML = (m.err ? `<div class="lcd-err">${m.err}</div>` : '')
     + (ids.length ? ids.map(id => `<div class="lcd-row ${id === cur ? 'on' : ''}" data-act="sel" data-id="${id}"><span>${id === cur ? '▶' : '　'}${MB[id].name}</span><span>×${m.ticket[id]}</span></div>`).join('')
-    : m.err ? '' : '<div class="lcd-ph">数量 → 品の順に押す。間違えたら行をタップ → 取消</div>');
+    : m.err ? '' : '<div class="lcd-ph">― 未入力 ―</div>');
   const n = ids.reduce((s, id) => s + m.ticket[id], 0);
   $('lcdCount').textContent = n ? `${ids.length}品 計${n}点` : '';
   $('cancelBtn').disabled = !ids.length;
