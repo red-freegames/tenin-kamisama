@@ -1,0 +1,2841 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>店員さんは神様です</title>
+<meta name="theme-color" content="#120b09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="居酒屋のホール店員になって、3分間のシフトをブチギレずに耐えきる接客シミュレーション。案内・注文・片付け・会計を1人でこなせ。『店員さんは神様です』">
+<meta property="og:title" content="店員さんは神様です">
+<meta property="og:description" content="居酒屋のホール店員になって3分間のシフトを耐えきれ。横柄な客、早口の注文、割り勘、閉店後の居座り……ブチギレたら店ごと破壊。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/tenin-kamisama/">
+<meta property="og:image" content="https://red-freegames.github.io/tenin-kamisama/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="店員さんは神様です">
+<meta name="twitter:description" content="居酒屋のホール店員になって3分間のシフトを耐えきれ。ブチギレたら店ごと破壊。">
+<meta name="twitter:image" content="https://red-freegames.github.io/tenin-kamisama/og.png">
+<link rel="canonical" href="https://red-freegames.github.io/tenin-kamisama/">
+<style>
+/* ============================================================
+   見た目：夜の居酒屋。フロアはCSSの3D変形だけで立体にしている
+   （画像・外部ライブラリなし。動く要素を絞って軽くしてある）
+   ============================================================ */
+:root{
+  --ink:#1d130d; --night:#120b09; --wood:#8a5a32; --wood-l:#c08a52; --wood-d:#4c2e18;
+  --paper:#f7eeda; --paper-d:#e4d5b3; --red:#d0381f; --red-d:#8f1f10; --gold:#f5b93a; --indigo:#22346a;
+  --yellow:#ffd23f; --pink:#ff4f81; --cyan:#3ad0e6; --green:#3ccf6e; --orange:#ff8a3d; --purple:#8b5cf6; --cream:#fff8e7;
+  --hudH:104px;
+  --f:"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;
+  --fm:"Hiragino Mincho ProN","Yu Mincho","BIZ UDPMincho","MS PMincho",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:var(--f);color:var(--paper);background:var(--night);
+  background-image:radial-gradient(ellipse at 50% 0%,#3a1f14 0%,#120b09 70%);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+  position:fixed;inset:0}   /* スマホで画面ごと引っ張られる・更新がかかるのを防ぐ */
+#app{position:relative;max-width:1100px;height:100vh;height:100dvh;margin:0 auto}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+
+/* ---------- 共通ボタン ---------- */
+.btn{font:inherit;font-weight:900;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);
+  box-shadow:0 4px 0 #000,inset 0 1px 0 #fff;padding:10px 14px;cursor:pointer;font-size:15px;transition:transform .05s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary{background:linear-gradient(#e2472b,#b92a14);color:#fff;border-color:#5a1206;box-shadow:0 4px 0 #5a1206,inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.blue{background:linear-gradient(#4fb6e8,#2386bd);color:#fff;border-color:#0d3d5c;box-shadow:0 4px 0 #0d3d5c}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:9px;box-shadow:0 3px 0 #000}
+/* ---------- 一時停止 ---------- */
+#pause{position:absolute;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,6,4,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#pause.hidden{display:none}
+.pz-card{width:100%;max-width:340px;background:var(--paper);color:var(--ink);border:3px solid #000;border-radius:16px;box-shadow:0 8px 0 #000;padding:18px 16px;text-align:center;animation:pop .2s}
+.pz-title{font-family:var(--fm);font-weight:900;font-size:24px}
+.pz-sub{font-size:13px;font-weight:800;opacity:.75;margin:4px 0 14px}
+.pz-menu,.pz-confirm{display:flex;flex-direction:column;gap:10px}
+.pz-menu.hidden,.pz-confirm.hidden{display:none}
+.pz-menu .btn,.pz-row .btn{padding:12px;font-size:16px}
+.pz-confirm p{margin:0;font-weight:900;font-size:17px}
+.pz-confirm small{display:block;font-size:12px;opacity:.7;margin-top:4px}
+.pz-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn.danger{background:linear-gradient(#5a5a5a,#333);color:#fff;border-color:#000}
+.pz-confirm .btn.danger{background:linear-gradient(#e2472b,#b92a14)}
+.btn.tiny{padding:3px 8px;font-size:12px;border-radius:8px;box-shadow:0 2px 0 #000}
+.btn.big{padding:18px;font-size:18px}
+
+/* ---------- タイトル（店の入口） ---------- */
+#title{align-items:center;justify-content:safe center;gap:14px;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;overflow-x:hidden;overflow-y:auto}
+#title::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 38% at 50% 34%,rgba(255,150,60,.28),transparent 70%)}
+.facade{position:relative;width:min(100%,460px);perspective:700px}
+.signboard{position:relative;margin:0 auto;width:78%;padding:7px 0;font-family:var(--fm);font-weight:900;font-size:clamp(15px,4.4vw,20px);letter-spacing:.5em;text-indent:.5em;
+  color:#f3d9a4;background:linear-gradient(#5d3a1e,#3d2412);border:3px solid #24140a;border-radius:4px;box-shadow:0 5px 0 #0008}
+.eave{height:14px;margin:0 2%;background:linear-gradient(#2a1a10,#150c07);border-radius:3px 3px 0 0;box-shadow:0 4px 8px #000a}
+.noren{display:flex;justify-content:center;gap:3px;padding:0 9%;transform-style:preserve-3d}
+.noren span{flex:1;padding:14px 0 26px;font-family:var(--fm);font-weight:900;font-size:clamp(40px,12.5vw,62px);line-height:1;color:#fff;
+  background:linear-gradient(#2a3f80,#1a2852);border-radius:0 0 6px 6px;box-shadow:inset 0 10px 14px -8px #000,0 6px 10px #0007;
+  transform-origin:50% 0;animation:noren 3.2s ease-in-out infinite}
+.noren span:nth-child(2){animation-delay:-.5s}.noren span:nth-child(3){animation-delay:-1.1s}
+.noren span:nth-child(4){animation-delay:-1.6s}.noren span:nth-child(5){animation-delay:-2.2s}
+.noren span.hell{color:#ffcf5a}
+.noren.r2{padding:0 17%;margin-top:4px}
+.noren.r2 span:nth-child(1){animation-delay:-.8s}.noren.r2 span:nth-child(2){animation-delay:-1.4s}.noren.r2 span:nth-child(3){animation-delay:-1.9s}.noren.r2 span:nth-child(4){animation-delay:-2.5s}
+.lan{position:relative;width:46px;height:62px;border-radius:50%/42%;color:#2a0d06;font-family:var(--fm);font-weight:900;font-size:24px;
+  display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(0deg,transparent 0 7px,rgba(0,0,0,.14) 7px 8px),radial-gradient(ellipse at 50% 45%,#ff8a55,#d0381f 62%,#8f1f10);
+  box-shadow:0 0 26px 6px rgba(255,100,40,.55)}
+.lan::before,.lan::after{content:'';position:absolute;left:28%;right:28%;height:7px;background:#1a0f0a;border-radius:2px}
+.lan::before{top:-3px}.lan::after{bottom:-3px}
+.facade .lan{position:absolute;top:34px;animation:sway 3s ease-in-out infinite;transform-origin:50% -10px}
+.facade .lan.l{left:-4px}.facade .lan.r{right:-4px;animation-delay:-1.4s}
+.subtitle{display:inline-block;margin-top:12px;padding:5px 20px;font-family:var(--fm);font-weight:900;font-size:clamp(16px,4.6vw,21px);
+  color:var(--ink);background:var(--paper);border:2px solid #000;box-shadow:3px 3px 0 #000;transform:rotate(-2deg)}
+.howto{position:relative;background:linear-gradient(#f7eeda,#eadbb8);color:var(--ink);border:3px solid #24140a;border-radius:6px;box-shadow:0 6px 0 #000a;
+  padding:12px 16px;text-align:left;font-weight:800;font-size:14px;line-height:1.75;max-width:440px}
+.howto b{color:var(--red)}
+.howto::before{content:'お仕事の流れ';display:block;font-family:var(--fm);font-size:13px;letter-spacing:.3em;border-bottom:2px solid var(--ink);margin-bottom:5px}
+/* ステージ選択 */
+.stages{display:flex;flex-direction:column;gap:8px;width:100%;max-width:440px;position:relative}
+.stagebtn{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:9px 14px;border-radius:10px;
+  font-family:var(--f);color:#fff;border:3px solid #000;box-shadow:0 4px 0 #000;cursor:pointer}
+.stagebtn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.stagebtn .sn{grid-row:1 / 4;font-family:var(--fm);font-weight:900;font-size:15px;line-height:1.15;text-align:center;background:rgba(0,0,0,.3);border-radius:8px;padding:6px 8px}
+.stagebtn .sn small{display:block;font-size:12px;color:var(--gold);letter-spacing:.05em}
+.stagebtn .st{font-weight:900;font-size:17px}
+.stagebtn .sd{font-size:12px;font-weight:700;opacity:.92;line-height:1.35}
+/* スマホでは、ステージ3まで1画面に収まるようにタイトルを詰める */
+@media (max-width:600px),(max-height:820px){
+  #title{gap:10px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+  .noren span{padding:9px 0 15px;font-size:clamp(32px,9.6vw,52px)}
+  .facade .lan{top:22px;transform:scale(.85)}
+  .subtitle{margin-top:8px;font-size:15px;padding:3px 16px}
+  .howto{font-size:12.5px;line-height:1.55;padding:8px 12px}
+  .howto::before{font-size:12px;margin-bottom:3px}
+  .stages{gap:6px}
+  .stagebtn{padding:6px 12px}.stagebtn .st{font-size:15px}.stagebtn .sd{font-size:11.5px}
+}
+.stagebtn.s1{background:linear-gradient(#3f9a5e,#256b3d)}.stagebtn.s2{background:linear-gradient(#d0802a,#9a5414)}.stagebtn.s3{background:linear-gradient(#d0381f,#8a1a0c)}
+/* ---------- タイトル共通 ---------- */
+#title{padding:0;overflow:hidden;gap:0;justify-content:flex-start}
+#title::before{display:none}
+.home,.stagesel{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px));text-align:center}
+.home.hidden,.stagesel.hidden{display:none}
+.mute-fab{position:absolute;z-index:5;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));
+  font:inherit;font-weight:900;font-size:12px;padding:5px 10px;border-radius:999px;border:2px solid rgba(0,0,0,.5);background:rgba(255,255,255,.85);color:var(--ink);cursor:pointer}
+.pickhead{position:relative;font-family:var(--fm);font-weight:900;font-size:15px;letter-spacing:.2em;color:#fff;text-shadow:2px 2px 0 #000;display:flex;align-items:center;gap:10px}
+.pickhead::before,.pickhead::after{content:'';width:34px;height:2px;background:currentColor;opacity:.7}
+
+/* ---------- HOME：後光が差す店員（神様）を、客たちが拝んでいる ---------- */
+.home{background:radial-gradient(ellipse 90% 55% at 50% 22%,#fff6c9 0%,#ffd76a 22%,#f39a3a 48%,#8a3b7a 78%,#2b1a4a 100%)}
+.heaven{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.heaven .rays{position:absolute;left:50%;top:22%;width:1600px;height:1600px;margin:-800px 0 0 -800px;
+  background:repeating-conic-gradient(rgba(255,255,255,.34) 0 7deg,rgba(255,255,255,0) 7deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 0,#000 20%,transparent 55%);mask:radial-gradient(circle,#000 0,#000 20%,transparent 55%);animation:raysSpin 60s linear infinite}
+@keyframes raysSpin{to{transform:rotate(360deg)}}
+.heaven .glow{position:absolute;left:50%;top:22%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,240,.95),rgba(255,240,180,0) 70%)}
+.cloud{position:absolute;height:60px;border-radius:60px;background:#fff;opacity:.92;filter:blur(1px)}
+.cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:60%;height:150%;left:12%;bottom:30%}.cloud::after{width:42%;height:120%;right:10%;bottom:35%}
+.cloud.c1{width:170px;left:-40px;top:30%;animation:drift 14s ease-in-out infinite alternate}
+.cloud.c2{width:150px;right:-40px;top:24%;animation:drift 17s ease-in-out infinite alternate-reverse}
+.cloud.c3{width:220px;left:-60px;bottom:-24px;opacity:.55}
+.cloud.c4{width:240px;right:-70px;bottom:-30px;opacity:.55}
+@keyframes drift{to{transform:translateX(30px)}}
+.spark{position:absolute;left:var(--x);top:var(--y);font-style:normal;font-size:22px;color:#fff;text-shadow:0 0 10px #fff,0 0 20px #ffe27a;animation:twinkle 2.2s ease-in-out var(--d) infinite}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+.god{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:8px;animation:float 3.4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.halo{width:88px;height:22px;border-radius:50%;border:6px solid #ffe066;box-shadow:0 0 18px 4px #fff3b0,inset 0 0 10px #fff3b0;margin-bottom:-6px;z-index:2}
+.g-head{font-size:78px;line-height:0;position:relative;z-index:1;filter:drop-shadow(0 0 12px rgba(255,255,220,.9))}
+.g-body{position:relative;width:112px;height:72px;margin-top:-8px;background:#1e1e22;border:3px solid #000;border-radius:34px 34px 8px 8px}
+.g-apron{position:absolute;left:24px;right:24px;top:16px;bottom:-3px;background:#26335c;border:2px solid #000;border-radius:4px 4px 0 0;
+  color:#ffe066;font-family:var(--fm);font-style:normal;font-weight:900;font-size:24px;display:flex;align-items:center;justify-content:center;text-shadow:0 0 8px #ffe066}
+.g-arm{position:absolute;top:6px;width:24px;height:62px;background:#1e1e22;border:3px solid #000;border-radius:12px;transform-origin:50% 8px}
+.g-arm.l{left:-10px;transform:rotate(58deg)}.g-arm.r{right:-10px;transform:rotate(-58deg)}
+.g-arm b{position:absolute;bottom:-26px;left:50%;font-size:30px;line-height:1;transform:translateX(-50%) rotate(var(--rr,0deg))}
+.g-arm.l b{--rr:-58deg}.g-arm.r b{--rr:58deg}
+.worship{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:4px;margin-top:22px}
+.worship .w{position:relative;display:flex;flex-direction:column;align-items:center;font-size:30px;line-height:0;animation:bow 1.6s ease-in-out var(--d) infinite}
+.worship .w i{font-style:normal;font-size:18px;line-height:1;margin-top:-4px}
+@keyframes bow{0%,100%{transform:rotate(0)}50%{transform:translateY(4px) rotate(-10deg)}}
+.w-say{position:absolute;right:-14px;top:-26px;font-style:normal;font-size:12px;font-weight:900;background:#fff;color:var(--ink);border:2px solid #000;border-radius:10px 10px 10px 2px;padding:1px 7px;line-height:1.4;white-space:nowrap}
+.logo{position:relative;margin:2px 0 0;font-family:var(--fm);font-weight:900;line-height:1;display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 4px}
+.logo{flex-wrap:nowrap}
+.logo .l1,.logo .l3{font-size:clamp(24px,7.4vw,46px);white-space:nowrap;color:#fff;text-shadow:3px 3px 0 #3a1440,-1px -1px 0 #3a1440}
+.logo .l2{font-size:clamp(48px,14.5vw,96px);white-space:nowrap;color:#ffe066;letter-spacing:.02em;
+  text-shadow:0 0 18px #fff6c9,4px 4px 0 #7a2a10,-2px -2px 0 #7a2a10;animation:shine 2.6s ease-in-out infinite}
+@keyframes shine{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+.home .subtitle{margin-top:0}
+.storecards{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:460px}
+.scard{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px 12px;border-radius:16px;border:3px solid #000;cursor:pointer;
+  font-family:var(--f);box-shadow:0 5px 0 #000;overflow:hidden;transition:transform .1s}
+.scard:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.sc-art{display:flex;gap:2px;font-size:30px;line-height:1.1}
+.sc-name{font-family:var(--fm);font-size:24px;font-weight:900}
+.sc-tag{font-size:11px;font-weight:800;opacity:.85;line-height:1.3}
+.sc-go{margin-top:4px;font-size:13px;font-weight:900;border-radius:999px;padding:3px 12px}
+.sc-izakaya{background:radial-gradient(circle at 50% 25%,rgba(255,140,60,.45),transparent 60%),linear-gradient(#4a2a16,#24140a);color:#f3d9a4}
+.sc-izakaya .sc-go{background:#d0381f;color:#fff}
+
+/* ---------- 難易度を選ぶ（お店ごとの見た目） ---------- */
+.stagesel{justify-content:flex-start}
+.stagesel .back{align-self:flex-start;font:inherit;font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.stagesel.th-izakaya{background:radial-gradient(ellipse 70% 38% at 50% 20%,rgba(255,150,60,.3),transparent 70%),linear-gradient(#24160d,#0f0905);color:#f3d9a4}
+.shophead{width:100%;max-width:460px}
+.shophead .facade{margin:0 auto}
+.shophead .noren{padding:0 22%}
+.stagesel .howto{max-width:460px}
+@media (max-width:600px),(max-height:820px){
+  .g-head{font-size:64px}.halo{width:74px;height:18px;border-width:5px}
+  .g-body{width:96px;height:60px}.g-apron{left:20px;right:20px;font-size:20px}
+  .worship .w{font-size:24px}.worship .w i{font-size:15px}
+  .sc-art{font-size:26px}.sc-name{font-size:21px}
+}
+#muteBtn{background:transparent;color:var(--paper);border-color:#6b5a48;box-shadow:none}
+
+/* ---------- HUD（木札） ---------- */
+#game{overflow:hidden}
+#hud{padding:calc(8px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) 8px calc(10px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px;z-index:30;position:relative;width:100%;max-width:760px;margin:0 auto;
+  background:linear-gradient(#2b1a10,#1a0f09);border-bottom:3px solid #000;box-shadow:0 4px 12px #000a}
+.hud-row{display:flex;gap:8px;align-items:stretch}
+.pill{flex:1;font-family:var(--f);font-weight:900;font-size:clamp(16px,4.6vw,21px);padding:5px 10px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+  color:#2a170b;border:2px solid #24140a;border-radius:6px;
+  background:repeating-linear-gradient(92deg,rgba(0,0,0,.05) 0 3px,transparent 3px 9px),linear-gradient(#e2b57c,#c08a52);box-shadow:0 3px 0 #000,inset 0 1px 0 rgba(255,255,255,.5)}
+.pill.icon{flex:0 0 50px;cursor:pointer}
+#timer.urgent{background:linear-gradient(#e2472b,#a62410);color:#fff;animation:pulse .5s infinite}
+.stress{display:flex;align-items:center;gap:8px}
+#face{font-size:32px;line-height:1;width:38px;text-align:center}
+.gauge{flex:1;position:relative;height:26px;background:#0c0705;border:2px solid #000;border-radius:13px;overflow:hidden;box-shadow:inset 0 2px 6px #000,0 1px 0 rgba(255,255,255,.12)}
+.gauge i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);transition:width .15s linear;box-shadow:inset 0 6px 6px -4px rgba(255,255,255,.5)}
+.gauge span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000}
+.stress.danger .gauge{animation:shake .25s infinite}
+
+/* ============================================================
+   フロア（3D）
+   #scene に遠近をかけ、#world（床）を奥に倒す。壁は床から直角に立て、
+   客・吹き出し・札は .bb（カメラの方を向く立て札）にして読みやすくしている
+   ============================================================ */
+#floor{flex:1;min-height:0;position:relative;overflow:hidden;contain:layout paint;margin-bottom:env(safe-area-inset-bottom,0px)}
+/* スマホでは操作シートが店内を完全に隠すので、その間は3Dの描画を止めて軽くする */
+@media (max-width:600px){#game.covered #floor{visibility:hidden}}
+/* 横向きのスマホなど、高さが足りない画面では上部を1行にまとめる */
+@media (max-height:500px){#hud{flex-direction:row;align-items:center;max-width:none;padding-top:5px;padding-bottom:5px}.hud-row{flex:1.2}.stress{flex:1}.pill{font-size:16px;padding:3px 8px}#face{font-size:26px;width:30px}}
+#scene{position:absolute;left:50%;top:50%;width:0;height:0;perspective:2000px;transform:scale(var(--sc,1))}
+#world{position:absolute;width:var(--ww);height:var(--wd);left:calc(var(--ww) / -2);top:calc(var(--wd) / -2);
+  transform-style:preserve-3d;transform:rotateX(var(--tilt));
+  background:
+    radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(0,0,0,.55) 100%),
+    repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 56px,rgba(0,0,0,.28) 56px 58px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 3px,transparent 3px 11px),
+    linear-gradient(#7e5230,#6a4224)}
+#world *{transform-style:preserve-3d}
+.bb{position:absolute;left:var(--x,50%);top:var(--y,0px);transform-origin:50% 100%;white-space:nowrap;
+  transform:translateZ(var(--z,0px)) translate(-50%,-100%) rotateX(calc(var(--tilt) * -1))}
+.bb,.bb *{transform-style:flat}
+.bb.col{display:flex;flex-direction:column;align-items:center;gap:6px}
+
+/* 壁 */
+.wall{position:absolute;height:240px;top:-240px;transform-origin:0 100%}
+.wall-back{left:0;width:100%;transform-origin:50% 100%;transform:rotateX(-90deg);overflow:hidden;
+  background:linear-gradient(#cdb58a 0 58%,#3d2413 58% 61%,#5a3920 61%);box-shadow:inset 0 40px 60px -20px rgba(0,0,0,.65),inset 0 -30px 40px -20px rgba(0,0,0,.5)}
+.wall-back,.wall-back *{transform-style:flat}
+.wall-left,.wall-right{width:var(--wd);transform:rotateZ(90deg) rotateX(-90deg);
+  background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.2)),repeating-linear-gradient(90deg,#5a3920 0 26px,#3d2413 26px 30px)}
+.wall-left{left:0}.wall-right{left:100%}
+.wdeco{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:8px;padding-bottom:0}
+.tanzaku{display:flex;gap:6px;align-items:flex-start;align-self:flex-start;margin-top:64px}
+.tanzaku span{writing-mode:vertical-rl;font-family:var(--fm);font-weight:900;font-size:15px;line-height:1.2;color:#1d130d;background:#f4e9cf;
+  padding:8px 4px;height:112px;border:1px solid #9c8a66;box-shadow:1px 2px 3px rgba(0,0,0,.4);letter-spacing:.05em}
+.tanzaku span small{font-size:11px;color:#a52714}
+.kitchen{position:relative;width:150px;height:176px;background:linear-gradient(#ffcf7a,#b9682a 55%,#3a1f10);border:6px solid #2a170b;border-bottom:0;flex:0 0 auto}
+.kitchen i{position:absolute;left:0;right:0;top:0;height:62px;display:flex;gap:2px}
+.kitchen i b{flex:1;background:linear-gradient(#2a3f80,#1a2852);color:#fff;font-family:var(--fm);font-size:26px;font-style:normal;display:flex;align-items:center;justify-content:center;border-radius:0 0 4px 4px}
+.wlans{position:absolute;left:0;right:0;top:6px;display:flex;justify-content:space-around;padding:0 16px}
+.wlans .lan{width:34px;height:46px;font-size:17px}
+
+
+/* 卓（座卓）。天板・前板・側板の4面で箱にしている */
+#tables{position:absolute;inset:0}
+.tbl,.station{position:absolute;width:var(--tw);height:var(--td);margin:calc(var(--td) / -2) 0 0 calc(var(--tw) / -2)}
+.tbl{--tw:200px;--td:118px;--th:42px}
+.pool{position:absolute;left:-70px;right:-70px;top:-60px;bottom:-56px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse,rgba(255,190,100,.34),rgba(255,170,80,.1) 45%,transparent 68%)}
+.t-top{position:absolute;inset:0;transform:translateZ(var(--th));border-radius:8px;border:2px solid #24140a;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px 22px),linear-gradient(120deg,#d79a58,#a86c34);box-shadow:inset 0 0 0 3px rgba(255,255,255,.12)}
+.t-front{position:absolute;left:0;top:calc(100% - var(--th));width:100%;height:var(--th);transform-origin:50% 100%;transform:rotateX(-90deg);
+  background:linear-gradient(#7a4a26,#4c2e18);border:2px solid #24140a}
+.t-side{position:absolute;top:calc(var(--th) * -1);width:var(--td);height:var(--th);transform-origin:0 100%;transform:rotateZ(90deg) rotateX(-90deg);background:#5d3a1e;border:2px solid #24140a}
+.t-side.l{left:0}.t-side.r{left:100%}
+.zab{position:absolute;width:52px;height:46px;border-radius:10px;background:#7c2a2a;border:2px solid rgba(0,0,0,.45);transform:translateZ(1px);box-shadow:inset 0 0 0 5px rgba(255,255,255,.08)}
+.zab.a{left:22px;top:-44px}.zab.b{right:22px;top:-44px;background:#2f4f7a}
+.zab.c{left:22px;bottom:-50px;background:#2f6b4a}.zab.d{right:22px;bottom:-50px;background:#7a5a22}
+
+/* 客（簡易3D）：体は箱（前・左右・上の4面）を床に立て、頭は絵文字の立て札をその上に載せる */
+.ppl{position:absolute;inset:0}
+.p3{position:absolute;top:-28px;width:38px;height:22px;margin-left:-19px;--h:58px}
+.p3.stand{--h:86px;top:auto}
+.p3 i{position:absolute;display:block}
+.p3 .pf{left:0;top:calc(100% - var(--h));width:100%;height:var(--h);transform-origin:50% 100%;transform:rotateX(-90deg);border-radius:10px 10px 0 0;
+  background:linear-gradient(rgba(255,255,255,.25),rgba(0,0,0,.2)),var(--c);border:2px solid rgba(0,0,0,.5)}
+.p3 .ps{top:calc(var(--h) * -1);width:22px;height:var(--h);transform-origin:0 100%;transform:rotateZ(90deg) rotateX(-90deg);border-radius:10px 10px 0 0;
+  background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),var(--c);border:2px solid rgba(0,0,0,.5)}
+.p3 .ps.l{left:0}.p3 .ps.r{left:100%}
+.p3 .pt{inset:0;transform:translateZ(var(--h));border-radius:7px;background:linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,.32)),var(--c)}
+.p3 .psh{left:-5px;right:-5px;top:-3px;bottom:-5px;border-radius:50%;background:rgba(0,0,0,.35);transform:translateZ(1px)}
+.p3 .ph{font-size:40px;line-height:1}
+/* 顔（CSSで描く簡易な人の顔）。大きさは font-size で決まる。髪型 h-*、表情 m-* */
+.hd{position:relative;display:inline-block;width:1em;height:1.1em;vertical-align:middle;border-radius:48% 48% 44% 44%;
+  background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.35),transparent 42%),var(--sk);border:.05em solid rgba(0,0,0,.65);box-shadow:inset -.08em -.1em 0 rgba(0,0,0,.14)}
+.hd::before,.hd::after{content:'';position:absolute;top:.44em;width:.15em;height:.24em;border-radius:50%;background:var(--sk);border:.04em solid rgba(0,0,0,.6);z-index:-1}
+.hd::before{left:-.11em}.hd::after{right:-.11em}
+.hd i{position:absolute;display:block}
+.hd .hr{left:-.05em;right:-.05em;top:-.07em;height:.4em;background:var(--hr);border-radius:.5em .5em .14em .14em/.45em .45em .1em .1em}
+.h-long .hr{height:.46em}
+.h-long .hr::before,.h-long .hr::after{content:'';position:absolute;top:.3em;width:.17em;height:.66em;background:var(--hr);border-radius:0 0 .08em .08em}
+.h-long .hr::before{left:-.02em}.h-long .hr::after{right:-.02em}
+.h-bun .hr::after{content:'';position:absolute;left:50%;top:-.2em;width:.3em;height:.26em;margin-left:-.15em;border-radius:50%;background:var(--hr)}
+.h-bald .hr{left:-.03em;right:-.03em;top:.3em;height:.16em;background:none;border-left:.13em solid var(--hr);border-right:.13em solid var(--hr);border-radius:0}
+.h-spiky .hr{top:-.15em;height:.48em;border-radius:0;clip-path:polygon(0 100%,0 35%,12% 0,25% 35%,38% 0,50% 35%,62% 0,75% 35%,88% 0,100% 35%,100% 100%)}
+.hd .ey{top:.52em;width:.1em;height:.13em;background:#1a1410;border-radius:50%}
+.hd .ey.l{left:.27em}.hd .ey.r{right:.27em}
+.hd .br{display:none;top:.4em;width:.22em;height:.055em;background:#2a1a12;border-radius:.03em}
+.hd .br.l{left:.2em}.hd .br.r{right:.2em}
+.hd .ck{display:none;top:.69em;width:.17em;height:.09em;border-radius:50%;background:rgba(255,90,90,.5)}
+.hd .ck.l{left:.1em}.hd .ck.r{right:.1em}
+.hd .mo{left:50%;top:.76em;width:.28em;height:.11em;margin-left:-.14em;border:.045em solid #6a2a1a;border-top:0;border-radius:0 0 .16em .16em}
+.m-pol .ey{top:.54em;width:.15em;height:.07em;background:none;border-top:.045em solid #1a1410;border-radius:50% 50% 0 0}
+.m-pol .ck,.m-party .ck{display:block}
+.m-rude .br{display:block}.m-rude .br.l{transform:rotate(22deg)}.m-rude .br.r{transform:rotate(-22deg)}
+.m-rude .mo{top:.82em;height:.08em;border-top:.045em solid #6a2a1a;border-bottom:0;border-radius:.16em .16em 0 0}
+.m-o .mo{width:.13em;height:.13em;margin-left:-.065em;border:.045em solid #5a1a10;border-radius:50%;background:#7a2a20}
+.m-drunk{box-shadow:inset 0 -.25em .22em rgba(255,60,60,.3)}
+.m-drunk .ck{display:block;background:rgba(255,40,40,.7)}
+.m-drunk .ey{top:.56em;width:.15em;height:.045em;border-radius:.02em}
+.m-drunk .mo{transform:rotate(-12deg)}
+.m-party .mo{width:.32em;height:.17em;margin-left:-.16em;background:#7a1f1f;border:.045em solid #3a0e0a;border-top:0;border-radius:0 0 .18em .18em}
+.m-smirk .mo{width:.2em;margin-left:-.04em;transform:rotate(-14deg)}
+.m-smirk .br.l{display:block;transform:translateY(-.05em) rotate(-12deg)}
+.m-wide .ey{width:.14em;height:.17em;box-shadow:inset .03em .03em 0 #fff}
+.m-wide .mo{width:.16em;height:.16em;margin-left:-.08em;border:.045em solid #5a1a10;border-radius:50%;background:#7a2a20}
+/* 待たせすぎると、どの客もムッとした顔になる */
+.fire .hd .br{display:block}.fire .hd .br.l{transform:rotate(18deg)}.fire .hd .br.r{transform:rotate(-18deg)}
+.fire .hd .mo{top:.82em;height:.08em;width:.26em;margin-left:-.13em;background:none;border:.045em solid #6a2a1a;border-bottom:0;border-radius:.16em .16em 0 0;transform:none}
+/* ブチギレた店員の顔 */
+.m-rage{background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.25),transparent 42%),#e86a4a}
+.m-rage .br{display:block;top:.36em;width:.28em;height:.08em;background:#1a0a05}.m-rage .br.l{left:.12em;transform:rotate(28deg)}.m-rage .br.r{right:.12em;transform:rotate(-28deg)}
+.m-rage .ey{top:.5em;width:.13em;height:.13em;background:#fff;border:.035em solid #1a0a05;box-shadow:inset .035em .035em 0 #1a0a05}
+.m-rage .mo{top:.7em;width:.46em;height:.24em;margin-left:-.23em;background:repeating-linear-gradient(90deg,#fff 0 .07em,#ccc .07em .08em);border:.05em solid #1a0a05;border-radius:.06em .06em .2em .2em}
+.more{font-weight:900;font-size:24px;color:#fff;background:#000c;border-radius:10px;padding:2px 8px}
+.solo{font-size:46px}
+/* 待たせている秒数（卓やカウンターの上に大きく立てる） */
+.secs{display:none;font-weight:900;font-size:calc(36px * var(--k,1));line-height:1;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--yellow);
+  border:3px solid var(--ink);border-radius:14px;padding:5px 12px;box-shadow:0 4px 0 rgba(0,0,0,.55)}
+.secs small{font-size:.5em;margin-left:2px}
+.calling .secs{display:block}
+.hot .secs{background:var(--orange)}
+.fire .secs{background:#d0200c;color:#fff;border-color:#fff;animation:pulse .5s infinite}
+.desk{font-size:26px;letter-spacing:-2px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))}
+
+/* 吹き出し・札 */
+.bubble{display:none;background:var(--yellow);color:var(--ink);border:3px solid var(--ink);border-radius:18px 18px 18px 5px;padding:6px 14px;
+  font-weight:900;font-size:calc(24px * var(--k,1));max-width:calc(var(--pw,262px) + 24px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 0 rgba(0,0,0,.5);animation:bob .7s ease-in-out infinite}
+.calling .bubble{display:block}
+.hot .bubble{background:var(--orange)}
+.fire .bubble{background:var(--red);color:#fff}
+.rude .bubble{background:#ff6b6b;color:#fff}
+.plate{display:flex;align-items:center;gap:6px;background:rgba(18,11,9,.86);color:var(--paper);border:2px solid #000;border-radius:999px;padding:3px 12px 3px 4px;
+  font-weight:900;font-size:calc(21px * var(--k,1));max-width:var(--pw,262px);overflow:hidden}
+.plate .tnum{flex:0 0 auto;background:var(--paper);color:var(--ink);border-radius:999px;padding:1px 9px;font-size:.9em}
+.plate .badge:empty{display:none}
+.plate .badge{flex:0 0 auto;color:var(--gold);font-size:.88em}
+.plate .status{overflow:hidden;text-overflow:ellipsis}
+.plate.st-empty{opacity:.55}
+.plate.st-call{background:linear-gradient(#e2472b,#a62410);border-color:#fff;animation:pulse .8s infinite}
+.plate.st-order{background:#1d5c73}
+.plate.st-cook{background:#7a4a12}
+.plate.st-eat{background:#1f5c36}
+.plate.st-dirty{background:linear-gradient(#c98a1e,#8a5a12);border-color:#ffe08a}
+/* 片付けゲージ（汚れた卓の上に立てる） */
+.cgauge{display:none;align-items:center;gap:6px;background:rgba(0,0,0,.78);border:3px solid var(--ink);border-radius:12px;padding:4px 9px;box-shadow:0 4px 0 rgba(0,0,0,.5)}
+.dirty .cgauge{display:flex}
+.cgauge b{font-size:calc(26px * var(--k,1));line-height:1}
+.cgauge span{width:calc(96px * var(--k,1));height:calc(14px * var(--k,1));background:#3a3a3a;border:2px solid #fff;border-radius:8px;overflow:hidden}
+.cgauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6dffa8,#20b860);transition:width .15s linear}
+.cleaning .cgauge{border-color:var(--yellow)}
+.cleaning .cgauge b{animation:shake .3s infinite}
+.dirty:not(.cleaning) .cgauge{animation:pulse 1s infinite}
+.tbl.calling,.station.calling{cursor:pointer}
+.tbl.calling .t-top{box-shadow:0 0 0 5px var(--yellow),0 0 30px 10px rgba(255,210,63,.7)}
+.tbl.calling .pool,.station.calling .pool{background:radial-gradient(ellipse,rgba(255,220,90,.6),rgba(255,200,80,.18) 45%,transparent 68%);animation:pulse .8s infinite}
+.tbl.empty .zab{opacity:.75}
+
+/* 入口とレジ */
+.station{--tw:230px;--td:74px;--th:66px}
+#entrance{--td:110px}
+.mat{position:absolute;inset:0;transform:translateZ(1px);border-radius:8px;border:3px solid #24140a;background:repeating-linear-gradient(45deg,#3f5f3a 0 8px,#34512f 8px 16px);
+  display:flex;align-items:flex-end;justify-content:center;font-family:var(--fm);font-weight:900;font-size:19px;color:#e9dfb9;letter-spacing:.2em;padding-bottom:4px}
+.kanban{background:#1d130d;color:var(--paper);border:3px solid #6b4a2a;border-radius:4px;padding:4px 8px;font-family:var(--fm);font-weight:900;font-size:20px;line-height:1.15;text-align:center}
+#entrance.crowd .plate{background:linear-gradient(#e2472b,#a62410)}
+.c-top{background:linear-gradient(120deg,#3b3f47,#23262c);border-color:#000}
+.c-front{background:repeating-linear-gradient(90deg,#6b4226 0 22px,#55331c 22px 25px)}
+.pos{position:relative;width:70px;height:64px}
+.pos::before{content:'レジ';position:absolute;left:6px;right:6px;top:0;height:40px;border-radius:5px;border:3px solid #111;background:linear-gradient(#0e2d2a,#0a1c1b);
+  color:#5dffb0;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;text-shadow:0 0 6px #5dffb0}
+.pos::after{content:'';position:absolute;left:0;right:0;bottom:0;height:22px;border-radius:4px;background:linear-gradient(#d9d9d9,#8f8f8f);border:2px solid #111}
+.zcount{font-weight:900;font-size:.95em;color:var(--gold)}
+
+/* ストレスに応じた画面の赤み */
+#vignette{position:absolute;inset:0;pointer-events:none;z-index:40;box-shadow:inset 0 0 90px 30px rgba(255,0,0,var(--va,0));transition:box-shadow .3s}
+
+/* ---------- 操作シート（注文・会計） ---------- */
+#sheet{position:absolute;left:0;right:0;margin:0 auto;max-width:560px;top:var(--hudH);bottom:0;z-index:25;color:var(--paper);
+  background:repeating-linear-gradient(92deg,rgba(255,255,255,.02) 0 3px,transparent 3px 10px),linear-gradient(#33211a,#1d120d);
+  border:3px solid #000;border-bottom:0;border-radius:18px 18px 0 0;padding:10px 12px calc(8px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;gap:7px;animation:slideUp .18s ease-out;box-shadow:0 -8px 30px #000}
+#sheet.shakeit{animation:shake .3s}
+.sh-head{display:flex;align-items:center;gap:8px}
+.sh-title{flex:1;font-weight:900;font-size:17px}
+.tag{display:inline-block;font-size:12px;background:var(--gold);color:var(--ink);border-radius:8px;padding:2px 7px;vertical-align:middle}
+.sh-alert{font-size:12px;font-weight:900;background:rgba(255,255,255,.08);border:1px dashed #8d7a66;border-radius:8px;padding:3px 8px;text-align:center}
+.sh-alert.bad{background:rgba(208,56,31,.25);border-color:#ff8b73;color:#ffc9bd}
+.speech{display:flex;gap:8px;align-items:flex-start}
+.speaker{font-size:44px;line-height:1}
+.lines{flex:1;background:var(--paper);color:var(--ink);border:2px solid #000;border-radius:14px;padding:6px 8px;height:clamp(130px,23vh,200px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:5px;box-shadow:inset 0 2px 6px rgba(0,0,0,.2)}
+.line{font-weight:900;font-size:17px;background:#ffe9a3;border-radius:10px 10px 10px 3px;padding:4px 10px;align-self:flex-start;animation:pop .15s ease-out;transition:filter .3s,opacity .3s}
+.line.blur{filter:blur(6px);opacity:.6}
+.line.react{background:#ffd3cb;color:#a11500}
+.line.me{align-self:flex-end;background:#d5ecf7;border-radius:10px 10px 3px 10px}
+.line.hint{background:#dff7e4;color:#127a3a;border:2px dashed #127a3a}
+.chat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.chat .btn{padding:12px 4px;font-size:13px}
+.order-guide{font-weight:900;font-size:14px;text-align:center;color:var(--gold)}
+.order-guide.wait{color:#b9a68f}
+.sh-foot{display:flex;gap:8px;margin-top:2px}
+.sh-foot .btn{flex:1}
+
+/* ハンディ端末（注文入力） */
+.handy{position:relative;background:linear-gradient(#4a5262,#2c323e);border:3px solid #0b0d12;border-radius:22px;padding:22px 10px 10px;display:flex;flex-direction:column;gap:7px;
+  box-shadow:0 6px 0 #000,inset 0 2px 0 rgba(255,255,255,.18)}
+.handy::before{content:'ORDER HANDY  OH-800';position:absolute;top:6px;left:0;right:0;text-align:center;font-size:9px;font-weight:900;letter-spacing:.25em;color:#9aa4b7}
+.lcd{background:linear-gradient(#c9dfbe,#b7d1ab);border:3px solid #10160e;border-radius:6px;padding:5px 8px;font-family:"BIZ UDGothic","Osaka-Mono","MS Gothic",monospace;color:#1a2417;box-shadow:inset 0 0 10px rgba(0,0,0,.35)}
+.lcd-head{display:flex;justify-content:space-between;font-weight:900;font-size:13px;border-bottom:2px dashed #1f2a1c;padding-bottom:2px;margin-bottom:3px}
+.lcd-body{min-height:58px;max-height:96px;overflow-y:auto;font-size:15px;font-weight:700}
+.lcd-row{display:flex;justify-content:space-between}
+.lcd-ph{font-size:12px;opacity:.7}
+.lcd-err{font-weight:900;color:#b00000;animation:pulse .5s 3}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tab{font:inherit;font-weight:900;font-size:14px;padding:6px;border-radius:8px;border:2px solid #0b0d12;background:#5b6476;color:#dfe5f0;cursor:pointer}
+.tab.on{background:var(--yellow);color:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hk{font:inherit;cursor:pointer;border:2px solid #0b0d12;border-radius:8px;background:linear-gradient(#f4f6fa,#d5dae3);color:var(--ink);box-shadow:0 3px 0 #0b0d12}
+.hk:active{transform:translateY(3px);box-shadow:none}
+.hk.item{min-height:clamp(50px,7vh,62px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px}
+.hk.item b{font-size:clamp(12px,3.6vw,15px);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.hk.item small{font-size:11px;color:#666;font-weight:700}
+.qty{display:flex;align-items:center;gap:6px}
+.qty-l{color:#dfe5f0;font-weight:900;font-size:13px;white-space:nowrap}
+.qty-keys{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.hk.q{font-weight:900;font-size:18px;padding:6px 0}
+.hk.q.on{background:var(--yellow)}
+.handy-foot{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:6px}
+.hk.cancel{font-weight:900;font-size:16px;padding:10px 4px;background:linear-gradient(#f2c94c,#c99a1e);color:#2a1a00}
+.hk.cancel:disabled{opacity:.45;cursor:not-allowed}
+.lcd-row{cursor:pointer;padding:0 3px;border-radius:3px}
+.lcd-row.on{background:#1a2417;color:#c9dfbe}
+.hk.ask{font-weight:900;font-size:14px;padding:10px 4px}
+.hk.send{font-weight:900;font-size:18px;padding:10px 4px;background:linear-gradient(#e2472b,#b92a14);color:#fff}
+.hk.send:disabled{opacity:.45;cursor:not-allowed}
+
+/* 会計（レジ） */
+.steps{display:flex;gap:4px;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-wrap:wrap}
+.steps .st{padding:3px 9px;border-radius:999px;border:2px solid #000;background:#55463a;color:#cdbda8;opacity:.6}
+.steps .st.on{background:var(--yellow);color:var(--ink);opacity:1}
+.steps .st.done{background:#2f7a4b;color:#fff;opacity:.9}
+/* 客側表示器ふうの金額表示 */
+.total-box{background:linear-gradient(#0c1f1e,#071312);color:#5dffb0;border:4px solid #2d3238;border-radius:10px;padding:8px 12px;text-align:center;box-shadow:inset 0 0 18px rgba(0,0,0,.8),0 3px 0 #000}
+.total-box .lbl{font-size:12px;font-weight:800;opacity:.75}
+.total-box .total{font-family:"BIZ UDGothic","Osaka-Mono","MS Gothic",monospace;font-size:36px;font-weight:900;line-height:1.1;text-shadow:0 0 10px rgba(93,255,176,.75)}
+.total-box .items{font-size:11px;font-weight:700;opacity:.8;margin-top:2px}
+.ask{display:flex;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border:2px solid #000;border-radius:14px;padding:6px 10px}
+.ask .speaker{font-size:34px}
+.ask .say{flex:1;font-weight:900;font-size:19px}
+.ask .say small{display:block;font-size:11px;color:#777}
+.guide{font-weight:900;font-size:14px;text-align:center;color:var(--gold)}
+.pay .lines{min-height:0;max-height:64px}
+.pay .lines:empty{display:none}
+.pay-methods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pay-methods .btn{padding:10px 2px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pay-methods .btn span{font-size:24px}
+.brands{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.brands.three{grid-template-columns:repeat(3,1fr)}
+.brands .btn{padding:14px 4px;font-size:15px}
+.brand-h{font-weight:900;font-size:14px;text-align:center}
+.proc{font-weight:900;font-size:20px;text-align:center;padding:18px;animation:pulse .5s infinite}
+.phone{align-self:center;width:170px;background:#fff;color:var(--ink);border:5px solid #111;border-radius:24px;padding:14px 10px;text-align:center;box-shadow:0 5px 0 #000}
+.phone-app{font-weight:900;font-size:13px;background:#e53935;color:#fff;border-radius:8px;padding:3px}
+.phone-k{font-size:11px;font-weight:800;color:#777;margin-top:6px}
+.phone-v{font-size:28px;font-weight:900}
+.calc{display:grid;grid-template-columns:1fr 1fr 1.2fr;background:linear-gradient(#0c1f1e,#071312);color:#5dffb0;border:4px solid #2d3238;border-radius:10px;overflow:hidden;text-align:center}
+.calc>div{padding:6px 2px}
+.calc .k{font-size:11px;font-weight:800;opacity:.8}
+.calc .v{font-family:"BIZ UDGothic","Osaka-Mono","MS Gothic",monospace;font-size:20px;font-weight:900}
+.calc .chg{background:#d0381f;color:#fff}
+.calc .chg .v{font-size:26px}
+/* 釣り銭トレー（キャッシュドロア） */
+.tray{min-height:56px;background:linear-gradient(#2b2e33,#17191c);border:3px solid #000;border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;box-shadow:inset 0 4px 10px #000}
+.tray .ph{font-size:13px;color:#9a9a9a;font-weight:800}
+.traysum{font-weight:900;font-size:14px;text-align:center}
+.traysum b{font-size:18px}
+.traysum.ok b{color:#5dffb0}.traysum.over b{color:#ff8b73}
+.bills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.coins{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;justify-items:center}
+.money{font:inherit;font-weight:900;cursor:pointer;border:2px solid #000;color:var(--ink);box-shadow:0 4px 0 #000}
+.money:active{transform:translateY(4px);box-shadow:none}
+.money.bill{border-radius:6px;height:clamp(56px,9vh,72px);font-size:clamp(17px,4.8vw,22px);
+  background-image:radial-gradient(ellipse at 76% 50%,rgba(0,0,0,.14) 0 16%,transparent 17%),linear-gradient(90deg,rgba(255,255,255,.35) 0 4%,transparent 4% 96%,rgba(255,255,255,.35) 96%)}
+.money.coin{border-radius:999px;width:clamp(64px,18vw,80px);height:clamp(64px,18vw,80px);font-size:clamp(19px,5.4vw,24px);
+  box-shadow:0 4px 0 #000,inset 0 0 0 5px rgba(255,255,255,.35),inset 0 -8px 10px -4px rgba(0,0,0,.3)}
+.money small{font-size:.6em}
+.m10000{background-color:#d9bc8f}.m5000{background-color:#c9b5ea}.m1000{background-color:#aed4ee}
+.m500{background-color:#e9c95a}.m100{background-color:#dcdcdc}.m50{background-color:#f0f0f0}.m10{background-color:#cf8f52}
+.chip{font:inherit;font-weight:900;font-size:15px;border:2px solid #000;padding:5px 9px;cursor:pointer;color:var(--ink)}
+.chip.bill{border-radius:5px}.chip.coin{border-radius:999px;min-width:40px}
+
+/* ---------- 演出 ---------- */
+#fx{position:absolute;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.float{position:absolute;font-weight:900;font-size:17px;white-space:nowrap;transform:translate(-50%,-50%);animation:floatUp 1.1s ease-out forwards;
+  text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
+.float.bad{color:#ff7a66}.float.good{color:#6dffa8}.float.money{color:var(--gold);font-size:21px}.float.talk{color:#fff;font-size:15px}
+#toast{position:absolute;left:50%;top:calc(var(--hudH) + 10px);transform:translateX(-50%);z-index:45;background:var(--paper);color:var(--ink);border:2px solid #000;
+  font-family:var(--fm);font-weight:900;padding:7px 18px;white-space:nowrap;pointer-events:none;font-size:16px;opacity:0;transition:opacity .3s;box-shadow:3px 3px 0 #000}
+#toast.show{opacity:1}
+#sheet:not(.hidden) ~ #toast{display:none}
+#banner{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;font-family:var(--fm)}
+#banner.rage{background:radial-gradient(circle,#ff3b3b,#5a0000);color:#fff;animation:shake .12s infinite}
+#banner.close{background:radial-gradient(circle,#2b2147,#0b0714);color:var(--gold)}
+#banner .big{font-size:clamp(34px,10vw,88px);font-weight:900;line-height:1.1;text-shadow:4px 4px 0 #000}
+#banner .emo{font-size:90px;animation:pop .4s}
+#banner .small{font-size:18px;font-weight:900;margin-top:10px}
+
+/* ---------- ブチギレ演出（店員が店を壊す） ---------- */
+.tbox{position:absolute;inset:0}
+.wreck .bubble,.wreck .secs,.wreck .plate{visibility:hidden}
+.quake #world{animation:quake .45s}
+.collapse #world{animation:quake .3s 6}
+@keyframes quake{0%,100%{transform:rotateX(var(--tilt))}20%{transform:rotateX(var(--tilt)) translate(-14px,8px)}40%{transform:rotateX(var(--tilt)) translate(12px,-10px)}
+  60%{transform:rotateX(var(--tilt)) translate(-8px,-6px)}80%{transform:rotateX(var(--tilt)) translate(6px,8px)}}
+.tbl.flip .tbox,.station.flip{animation:tflip 1.1s cubic-bezier(.25,.7,.4,1) forwards}
+@keyframes tflip{0%{transform:none}35%{transform:translateZ(180px) rotateX(-120deg) rotateZ(calc(var(--fr) * .5))}
+  100%{transform:translate(var(--fx),var(--fy)) translateZ(var(--th,40px)) rotateX(-180deg) rotateZ(var(--fr))}}
+.hop .tbl .ppl{animation:hop .4s ease-out 3}
+@keyframes hop{50%{transform:translateZ(36px)}}
+.blast .ppl{animation:blastOff 1.4s cubic-bezier(.3,.1,.6,1) forwards}
+@keyframes blastOff{0%{transform:none}15%{transform:translateZ(30px)}100%{transform:translate(var(--bx),var(--by)) translateZ(900px) rotateZ(var(--br))}}
+.collapse .wall-back{transform:rotateX(-178deg);transition:transform 1.1s cubic-bezier(.55,0,1,.45)}
+.collapse .wall-left,.collapse .wall-right{transform:rotateZ(90deg) rotateX(-180deg);transition:transform 1.3s cubic-bezier(.55,0,1,.45) .2s}
+.collapse #hud,.hudfall #hud{animation:hudFall 1.3s cubic-bezier(.6,0,1,.6) .25s forwards}
+@keyframes hudFall{0%{transform:none}25%{transform:rotate(-6deg)}100%{transform:translateY(110vh) rotate(28deg)}}
+#wreck{position:absolute;inset:0;z-index:60;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wk-flash{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,70,40,.35),rgba(90,0,0,.8));animation:wkFlash .7s ease-out forwards}
+@keyframes wkFlash{0%{opacity:1;background-color:rgba(255,255,255,.6)}100%{opacity:.55}}
+.wk-boom{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.collapse .wk-boom{animation:boom 1.1s ease-out}
+@keyframes boom{0%{opacity:1}100%{opacity:0}}
+.wk-cap{position:absolute;left:8px;right:8px;top:calc(var(--hudH,90px) + 12px);text-align:center;font-family:var(--fm);font-weight:900;font-size:clamp(24px,7.2vw,60px);line-height:1.15;white-space:nowrap;
+  color:#fff;text-shadow:4px 4px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;opacity:0;z-index:3}
+.wk-cap.pop{animation:capPop .9s ease-out forwards}
+@keyframes capPop{0%{opacity:0;transform:scale(2.2) rotate(-8deg)}20%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}
+.staff{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:130px;margin-left:-65px;display:flex;flex-direction:column;align-items:center;z-index:2;
+  animation:staffIn .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes staffIn{0%{transform:translateY(130%)}100%{transform:none}}
+.st-say{background:#fff;color:#b00000;font-family:var(--fm);font-weight:900;font-size:22px;border:3px solid #000;border-radius:14px;padding:4px 12px;margin-bottom:6px;white-space:nowrap;
+  box-shadow:3px 3px 0 #000;animation:shake .14s infinite}
+.st-head{position:relative;font-size:76px;line-height:0;z-index:2;animation:shake .12s infinite}
+.st-head .hachi{position:absolute;left:-.04em;right:-.04em;top:.22em;height:.13em;background:#f4f1ea;border:.03em solid #222;transform:rotate(-5deg)}
+.st-head .hachi::after{content:'';position:absolute;right:-.16em;top:.02em;width:.2em;height:.08em;background:#f4f1ea;border:.03em solid #222;transform:rotate(-30deg)}
+.st-body{position:relative;width:108px;height:74px;margin-top:-8px;background:#1e1e22;border:3px solid #000;border-radius:32px 32px 6px 6px}
+.st-body .apron{position:absolute;left:22px;right:22px;top:18px;bottom:-3px;background:#26335c;border:2px solid #000;border-radius:4px 4px 0 0;
+  color:#f4f1ea;font-family:var(--fm);font-style:normal;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;letter-spacing:.1em}
+.st-body .arm{position:absolute;top:8px;width:24px;height:66px;background:#1e1e22;border:3px solid #000;border-radius:12px;transform-origin:50% 10px}
+.st-body .arm.l{left:-12px;animation:armL .35s ease-in-out infinite alternate}.st-body .arm.r{right:-12px;animation:armR .35s ease-in-out infinite alternate}
+@keyframes armL{from{transform:rotate(160deg)}to{transform:rotate(110deg)}}
+@keyframes armR{from{transform:rotate(-160deg)}to{transform:rotate(-110deg)}}
+.lv4 .staff{bottom:calc(30px + env(safe-area-inset-bottom,0px));transform-origin:50% 100%;animation:staffIn .45s cubic-bezier(.3,1.6,.5,1) both,staffBig 1.2s 4.5s ease-out forwards}
+@keyframes staffBig{to{transform:scale(1.35)}}
+.deb{position:absolute;line-height:1;pointer-events:none;z-index:1;animation:debFly 1.2s cubic-bezier(.2,.6,.4,1) both}
+@keyframes debFly{0%{transform:translate(-50%,-50%) scale(.6)}
+  45%{transform:translate(calc(-50% + var(--dx) * .6),calc(-50% + var(--up))) rotate(calc(var(--rot) * .5)) scale(1.1)}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--up) + var(--dy))) rotate(var(--rot))}}
+.rwreck{font-weight:900;font-size:15px;color:var(--red);border:2px solid var(--red);padding:5px;margin:0 0 8px}
+.rbonus{display:inline-block;font-weight:900;font-size:14px;background:var(--gold);color:#1b1b1b;border-radius:8px;padding:3px 10px;margin:2px 0 4px}
+/* 称号・自己ベスト */
+.rnew{display:inline-block;margin-left:6px;background:var(--red);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px;vertical-align:2px;animation:pulse .8s infinite}
+.rbest{font-size:12px;font-weight:800;margin:2px 0 6px;opacity:.8}
+.rrank{position:relative;margin:8px 4px 10px;padding:10px 8px 8px;border:3px double #1b1b1b;background:#fff7dc;transform:rotate(-1.2deg);display:flex;flex-direction:column;align-items:center;gap:2px}
+.rrank small{font-size:11px;font-weight:900;letter-spacing:.2em;opacity:.7}
+.rrank b{font-family:var(--fm);font-size:clamp(20px,6.4vw,26px);font-weight:900;line-height:1.2}
+.rrank span{font-size:12px;font-weight:800}
+.rrank em{font-style:normal;font-size:12px;font-weight:900;color:var(--red);border-top:1px dashed #888;padding-top:3px;margin-top:3px}
+.rrank i{font-style:normal;font-size:11px;font-weight:800;opacity:.75;margin-top:2px}
+.stagebtn .sbest{grid-column:2;font-size:11px;font-weight:900;color:var(--gold);margin-top:2px}
+/* ---------- 称号一覧 ---------- */
+.hiscore{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 12px;border-radius:12px;border:3px solid #000;
+  background:linear-gradient(#2b1a4a,#120a20);color:#fff;box-shadow:0 4px 0 #000}
+.hiscore small{font-size:12px;font-weight:900;letter-spacing:.1em;opacity:.85}
+.hiscore b{font-family:var(--fm);font-size:30px;line-height:1.1;color:#ffe066;text-shadow:2px 2px 0 #000}
+.hiscore b span{font-size:15px;margin-left:2px}
+.hiscore i{font-style:normal;font-size:11px;font-weight:800;opacity:.8}
+.hiscore em{font-style:normal;font-size:10.5px;opacity:.7}
+.hs-rank{margin-top:4px;font-family:var(--fm);font-weight:900;font-size:17px;background:linear-gradient(#fff6c9,#ffd76a);color:#3a1440;border:2px solid #000;border-radius:999px;padding:2px 14px}
+/* RED FREE GAMES 共通：他のゲームを見る・フッター */
+.rfg-more{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:var(--f);font-weight:900;font-size:14px;padding:8px 18px;border-radius:999px;
+  border:2px solid rgba(255,255,255,.85);background:#1f2a52;color:#fff;text-decoration:none;box-shadow:0 3px 0 #000}
+.rfg-more:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.rfg-more-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;background:#1f2a52;color:#fff;border-color:#000}
+.rfg-foot{position:relative;margin:2px 0 0;font-size:11px;line-height:1.8;color:rgba(255,255,255,.85);text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+.rfg-foot a{color:#ffe7a8}
+.rfg-foot.dark{color:#555;text-shadow:none;font-family:var(--f)}.rfg-foot.dark a{color:#8a3b10}
+.bookbtn{position:relative;font:inherit;font-family:var(--fm);font-weight:900;font-size:15px;padding:8px 18px;border-radius:999px;border:3px solid #000;cursor:pointer;
+  background:linear-gradient(#fff6c9,#ffd76a);color:#3a1440;box-shadow:0 4px 0 #000}
+.bookbtn small{font-family:var(--f);font-size:12px;margin-left:4px;opacity:.8}
+.titlebook{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(ellipse 80% 40% at 50% 0%,rgba(255,215,106,.35),transparent 70%),linear-gradient(#2b1a4a,#120a20);color:#fff}
+.titlebook.hidden{display:none}
+#title:has(.titlebook:not(.hidden)) .mute-fab{display:none}   /* 称号一覧では音ボタンを隠す（一覧に重なるため） */
+.titlebook .back{align-self:flex-start;font:inherit;font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.tb-head{font-family:var(--fm);font-weight:900;font-size:26px;color:#ffe066;text-shadow:3px 3px 0 #000}
+#bookBody{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px}
+.tb-total{text-align:center;font-weight:900;font-size:14px}
+.tb-total b{font-size:22px;color:#ffe066}
+.tb-sec h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;font-family:var(--fm);font-size:17px;border-bottom:2px solid rgba(255,255,255,.3);padding-bottom:4px}
+.tb-sec h3 span{font-family:var(--f);font-size:13px;opacity:.8}
+.tb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tb-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:10px 6px 8px;border-radius:12px;
+  background:rgba(255,255,255,.07);border:2px dashed rgba(255,255,255,.25);color:rgba(255,255,255,.55)}
+.tb-item .tb-ic{font-size:30px;line-height:1.1}
+.tb-item b{font-size:14px;font-weight:900;line-height:1.25}
+.tb-item small{font-size:10.5px;font-weight:700;line-height:1.35}
+.tb-item.on{border-style:solid;color:var(--ink)}
+.tb-sec.score .tb-item.on{background:linear-gradient(#fff6c9,#ffd76a);border-color:#000}
+.tb-sec.total .tb-item.on{background:linear-gradient(#d9f2ff,#8fd0ff);border-color:#000}
+.tb-sec h3 small{font-family:var(--f);font-size:11px;font-weight:800;opacity:.75;margin-left:4px}
+.tb-sec.wreck .tb-item.on{background:linear-gradient(#ffb3a6,#ff6b52);border-color:#000}
+.tb-item em{position:absolute;top:4px;right:6px;font-style:normal;font-size:10px;font-weight:900;opacity:.7}
+/* 結果画面：新しく手に入れた称号 */
+.rgot{margin:4px 4px 10px;padding:8px;border:2px solid #b8860b;background:linear-gradient(#fffbe6,#ffefb0);display:flex;flex-direction:column;align-items:center;gap:3px;animation:pop .3s}
+.rgot small{font-size:12px;font-weight:900;color:#8a5a00}
+.rgot span{font-family:var(--fm);font-size:17px;font-weight:900}
+.rgot i{font-style:normal;font-size:10.5px;opacity:.7}
+/* 暴れ方のバリエーション */
+.tbl.spin .tbox{animation:tspin 1.3s cubic-bezier(.3,.6,.4,1) forwards}
+@keyframes tspin{0%{transform:none}40%{transform:translateZ(130px) rotateZ(540deg)}100%{transform:translate(var(--fx),var(--fy)) rotateZ(1080deg)}}
+.tbl.smash .tbox{animation:tsmash .45s cubic-bezier(.6,0,1,.6) forwards}
+@keyframes tsmash{0%{transform:none}35%{transform:translateZ(26px)}100%{transform:scale(1.3,1.2) translateZ(-40px)}}
+.homerun .ppl{animation:homerun 1.4s cubic-bezier(.15,.6,.4,1) forwards}
+@keyframes homerun{0%{transform:none}100%{transform:translate(var(--bx),var(--by)) translateZ(500px) rotateZ(1080deg)}}
+.toss .ppl{animation:toss 1.5s cubic-bezier(.4,0,.8,.6) forwards}
+@keyframes toss{0%{transform:none}35%{transform:translateZ(380px) rotateZ(calc(var(--br) * .3))}100%{transform:translate(var(--bx),var(--by)) translateZ(260px) rotateZ(var(--br))}}
+.explode .tbl .tbox{animation:texplode 1.3s cubic-bezier(.1,.7,.4,1) forwards}
+@keyframes texplode{0%{transform:none}100%{transform:translate(var(--fx),var(--fy)) translateZ(700px) rotateX(540deg) rotateZ(var(--fr))}}
+.explode .wk-boom{animation:boom 1.6s ease-out}
+.tornado #world{animation:tornado 2.4s cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes tornado{0%{transform:rotateX(var(--tilt))}100%{transform:rotateX(var(--tilt)) rotateZ(1440deg) scale(.08)}}
+.st-body .weapon{position:absolute;right:-38px;top:-48px;font-size:46px;font-style:normal;line-height:1;transform-origin:0 100%;animation:swing .35s ease-in-out infinite alternate}
+@keyframes swing{from{transform:rotate(-30deg)}to{transform:rotate(35deg)}}
+.apronOff .st-body .apron{animation:apronFly 1s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes apronFly{to{transform:translate(170px,-320px) rotate(600deg);opacity:0}}
+
+/* 締めのひとこと（大喜利） */
+#endcard{position:absolute;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;
+  opacity:0;transition:opacity .7s;font-family:var(--fm);cursor:pointer}
+#endcard.show{opacity:1}
+#endcard .a{font-size:14px;opacity:.7}
+#endcard .b{font-size:clamp(22px,6.4vw,34px);font-weight:900;line-height:1.6}
+#endcard .b span{display:inline-block}
+#endcard .c{font-size:clamp(16px,4.6vw,22px);font-weight:900;color:var(--gold);letter-spacing:.15em;border-top:1px solid #fff4;padding-top:14px}
+#endcard .d{font-family:var(--f);font-size:12px;opacity:.6;margin-top:6px}
+.rlesson{font-family:var(--fm);font-size:12px;font-weight:900;margin:10px 0 0;border:2px solid #1b1b1b;padding:6px 8px}
+.rlesson b{display:block;font-size:16px;margin-top:2px}
+
+/* ---------- リザルト（レシート） ---------- */
+#result{align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.rcard{position:relative;background:#fbf8ef;color:#1b1b1b;padding:18px 18px 22px;width:100%;max-width:420px;text-align:center;
+  font-family:"BIZ UDGothic","Osaka-Mono","MS Gothic",monospace;box-shadow:0 10px 30px #000;transform:rotate(-.6deg)}
+.rcard::after{content:'';position:absolute;left:0;right:0;bottom:-10px;height:10px;
+  background:linear-gradient(-45deg,transparent 7px,#fbf8ef 0),linear-gradient(45deg,transparent 7px,#fbf8ef 0);background-size:14px 10px;background-position:0 0}
+.rshop{font-family:var(--fm);font-weight:900;font-size:18px;letter-spacing:.2em;border-bottom:2px dashed #555;padding-bottom:6px;margin-bottom:8px}
+.rtitle{font-size:20px;font-weight:900}
+.rhead{margin:8px 0;background:#1b1b1b;color:#fff;padding:8px;font-size:18px;font-weight:900}
+.rhead.over{background:var(--red)}
+.rsales{font-size:40px;font-weight:900;line-height:1.1}
+.rtable{width:100%;border-collapse:collapse;margin:8px 0;font-weight:700;font-size:14px}
+.rtable td{padding:5px 2px;border-bottom:1px dashed #888;text-align:left}
+.rtable td:last-child{text-align:right;font-weight:900}
+.rquote{font-size:13px;font-weight:800;border:1px solid #1b1b1b;padding:6px;margin:6px 0}
+.rfact{font-size:13px;font-weight:900;margin:12px 0;padding:10px 4px;border-top:2px dashed #555;border-bottom:2px dashed #555}
+.rbtns{display:flex;flex-direction:column;gap:10px;margin-top:10px;font-family:var(--f)}
+.xbtn{background:#000;color:#fff}
+
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,-3px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes slideUp{from{transform:translateY(40px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes floatUp{0%{opacity:0;margin-top:0}15%{opacity:1}100%{opacity:0;margin-top:-50px}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes noren{0%,100%{transform:rotateX(4deg)}50%{transform:rotateX(-9deg)}}
+@media (prefers-reduced-motion:reduce){.noren span,.lan,.bubble{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== タイトル画面（店の入口） ===== -->
+  <section id="title" class="screen">
+    <button class="mute-fab" id="muteBtn" aria-label="音のオンオフ">🔊 音あり</button>
+
+    <!-- HOME：店員さんが神様として拝まれている。ここでお店を選ぶ -->
+    <div class="home" id="home">
+      <div class="heaven" aria-hidden="true">
+        <div class="rays"></div><div class="glow"></div>
+        <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
+        <i class="spark" style="--x:12%;--y:14%;--d:0s">✦</i><i class="spark" style="--x:86%;--y:10%;--d:.7s">✦</i>
+        <i class="spark" style="--x:22%;--y:38%;--d:1.3s">✧</i><i class="spark" style="--x:80%;--y:34%;--d:.4s">✧</i>
+        <i class="spark" style="--x:50%;--y:4%;--d:1s">✦</i>
+      </div>
+      <div class="god" aria-hidden="true">
+        <div class="halo"></div>
+        <div class="g-head" id="godHead"></div>
+        <div class="g-body"><i class="g-arm l"><b>🍺</b></i><i class="g-arm r"><b>🍢</b></i><i class="g-apron">神</i></div>
+      </div>
+      <div class="worship" id="worship" aria-hidden="true"></div>
+      <h1 class="logo" aria-label="店員さんは神様です"><span class="l1">店員さんは</span><span class="l2">神様</span><span class="l3">です</span></h1>
+      <div class="pickhead" id="storeHead">どのお店で働く？</div>
+      <div class="storecards" id="storeBtns"></div>
+      <a class="rfg-more" href="https://red-freegames.github.io/">🎮 他のゲームを見る</a>
+      <p class="rfg-foot">© RED FREE GAMES ・ <a href="https://red-freegames.github.io/privacy.html" target="_blank" rel="noopener">プライバシー</a></p>
+    </div>
+
+    <!-- 称号一覧（難易度選択の「称号一覧」から開く） -->
+    <div class="titlebook hidden" id="titleBook">
+      <button class="back" id="closeBook">← 戻る</button>
+      <div class="tb-head">🏅 称号一覧</div>
+      <div id="bookBody"></div>
+    </div>
+
+    <!-- お店を選んだ後：そのお店の難易度（ステージ）を選ぶ -->
+    <div class="stagesel hidden" id="stageSel">
+      <button class="back" id="backHome">← お店選びに戻る</button>
+      <div class="shophead" id="shopHead"></div>
+      <div class="howto" id="howto"></div>
+      <div class="pickhead">難易度を選ぶ</div>
+      <div class="stages" id="stageBtns"></div>
+      <div class="hiscore" id="hiScore"></div>
+      <button class="bookbtn" id="openBook">🏅 称号一覧 <small id="bookCount"></small></button>
+      <a class="rfg-more" href="https://red-freegames.github.io/">🎮 他のゲームを見る</a>
+    </div>
+  </section>
+
+  <!-- ===== ゲーム画面 ===== -->
+  <section id="game" class="screen hidden">
+    <header id="hud">
+      <div class="hud-row">
+        <div class="pill" id="timer">⏱ 3:00</div>
+        <div class="pill" id="sales">💴 ¥0</div>
+        <button class="pill icon" id="pauseBtn" aria-label="一時停止・設定">⏸</button>
+      </div>
+      <div class="stress" id="stressRow">
+        <span id="face">😊</span>
+        <div class="gauge" id="gauge"><i id="gfill"></i><span id="gtext">ストレス 0%</span></div>
+      </div>
+    </header>
+    <!-- 3Dの店内。#world が床で、その上に壁・卓・入口・レジを置く -->
+    <main id="floor">
+      <div id="scene">
+        <div id="world">
+          <div class="wall wall-back" id="wallBack"></div>
+          <div class="wall wall-left"></div>
+          <div class="wall wall-right"></div>
+          <div id="tables"></div>
+          <div class="station" id="entrance">
+            <div class="mat" id="entMat">いらっしゃいませ</div>
+            <div class="bb" style="--x:16%;--y:6px"><div class="kanban" id="entKanban">入口<br>🚪</div></div>
+            <div class="ppl" id="entQ"></div>
+            <div class="bb" style="--x:80%;--y:-10px;--z:var(--bz2)"><div class="bubble" id="entBubble"></div></div>
+            <div class="bb" style="--x:84%;--y:56%;--z:30px"><div class="secs" id="entSecs"></div></div>
+            <div class="bb" style="--x:60%;--y:calc(100% + 34px)"><div class="plate" id="entPlate"><b class="tnum" id="entName">入口</b><span class="zcount" id="entCount"></span><span class="status" id="entSub">待ちなし</span></div></div>
+          </div>
+          <div class="station" id="register">
+            <div class="pool"></div>
+            <div class="t-top c-top"></div><div class="t-front c-front"></div><div class="t-side l"></div><div class="t-side r"></div>
+            <div class="ppl" id="regQ"></div>
+            <div class="bb" style="--x:30%;--y:-16px;--z:var(--bz2)"><div class="bubble" id="regBubble"></div></div>
+            <div class="bb" style="--x:34%;--y:66%;--z:66px"><div class="secs" id="regSecs"></div></div>
+            <div class="bb" style="--x:84%;--y:60%;--z:66px"><div class="pos"></div></div>
+            <div class="bb" style="--y:calc(100% + 26px)"><div class="plate" id="regPlate"><b class="tnum">レジ</b><span class="zcount" id="regCount"></span><span class="status" id="regSub">誰もいない</span></div></div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="sheet" class="hidden"></div>
+    <div id="toast"></div>
+    <div id="vignette"></div>
+    <div id="fx"></div>
+    <!-- 一時停止・設定（上部の ⏸ ボタンで開く） -->
+    <div id="pause" class="hidden" role="dialog" aria-label="一時停止">
+      <div class="pz-card">
+        <div class="pz-title">⏸ 一時停止中</div>
+        <div class="pz-sub" id="pzSub"></div>
+        <div class="pz-menu" id="pzMenu">
+          <button class="btn primary" id="pzResume">▶ 再開する</button>
+          <button class="btn" id="muteBtn2">🔊 音あり</button>
+          <button class="btn" id="pzRestart">↻ 最初からやり直す</button>
+          <button class="btn danger" id="pzRetire">🏳 リタイヤしてタイトルへ</button>
+        </div>
+        <div class="pz-confirm hidden" id="pzConfirm">
+          <p>本当にリタイヤしますか？<small>今回のシフトの記録は残りません</small></p>
+          <div class="pz-row"><button class="btn" id="pzNo">やめる</button><button class="btn danger" id="pzYes">リタイヤする</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== リザルト画面 ===== -->
+  <section id="result" class="screen hidden"></section>
+</div>
+<div id="banner" class="hidden"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   ■ 調整用パラメータ（バランス調整はここだけ触ればOK）
+   ============================================================ */
+const CONFIG = {
+  SHIFT_SECONDS: 180,          // 1シフトの長さ（秒）
+  TABLE_COUNT: 4,              // テーブル数
+
+  // --- ストレス：じわじわ上がる系（1秒あたり） ---
+  STRESS_CALL_PER_SEC: 0.35,      // 注文待ちの卓 1卓につき
+  STRESS_REGISTER_PER_SEC: 0.4,   // 会計待ちの客 1組につき
+  STRESS_ENTRANCE_PER_SEC: 0.15,  // 入口で待つ客 1組につき
+  WAIT_GROWTH_PER_SEC: 0.03,      // 待たせた秒数ごとに圧が+3%ずつ増える
+  WAIT_GROWTH_CAP: 1.0,           // 増加の上限（最大で基本値×2）
+  // --- ストレス：回復 ---
+  STRESS_RECOVER_PER_SEC: 1.6,    // 誰も待っていない時の回復量
+  STRESS_RECOVER_BUSY_RATIO: 0.4, // 作業中（シートを開いている）で他に待ちがない時の回復倍率
+  RELIEF_TASK_DONE: 2,            // 注文・会計を1件さばくごとの回復
+  // --- ストレス：イベント（一発で上がる量） ---
+  STRESS_ORDER_MISS: 12,          // 注文ミス
+  STRESS_PAYTYPE_MISS: 8,         // 支払い方法ミス
+  STRESS_CHANGE_MISS: 12,         // お釣りミス
+  STRESS_ASK_AGAIN: 2,            // 聞き返し
+  STRESS_ASK_AGAIN_RUDE: 5,       // 横柄な客に聞き返し
+  STRESS_RUDE_CALL: 2,            // 横柄な客の呼び出し
+  STRESS_RUDE_NAG: 3,             // 横柄な客の催促1回
+  RUDE_NAG_INTERVAL: 5,           // 催促の間隔（秒）
+  STRESS_BALANCE_SHORT: 3,        // 「残高足りない」
+
+  // --- 客の流れ（秒。[最小, 最大] はランダム幅） ---
+  FIRST_SPAWN_AT: 1.0,            // 最初の客が来るまで
+  MENU_LOOK_TIME: [3, 6],         // 着席してから呼ぶまで
+  COOK_TIME: [4, 7],              // 調理時間
+  EAT_TIME: [10, 16],             // 飲み食いしている時間
+  CLEAN_WORK: 2.8,                // 卓の片付けにかかる作業時間（秒）。卓をタップして片付けている間だけ進む。別の対応をすると止まり、進み具合は残る
+  GLASS_BREAK_CHANCE: 0.15,       // 帰った後にグラスが割れている確率
+  GLASS_BREAK_CHANCE_DRUNK: 0.5,  // 同じく、酔っ払い・団体・駆け込みの場合
+  GLASS_EXTRA_WORK: 4.2,          // 割れたグラスがあると、片付けがこの秒数だけ長くなる
+  RELIEF_CLEAN_DONE: 1,           // 片付けを1卓終えた時の回復
+  REORDER_CHANCE: 0.25,           // 追加注文する確率
+  REORDER_ITEMS: [1, 2],          // 追加注文の品数
+  ENTRANCE_MAX: 6,                // 入口の待ち上限（超えたら来店しない）
+  ENTRANCE_NAG_AFTER: 5,          // 空席があるのに入口で放置して、文句が出始めるまでの秒数
+  ENTRANCE_NAG_INTERVAL: 5,       // 文句の間隔（秒）
+  ENTRANCE_LEAVE_AFTER: 25,       // 空席があるのに放置し続けて「もういい！」と帰るまでの秒数（駆け込み客は帰らない）
+  STRESS_ENTRANCE_IGNORED_PER_SEC: 0.3,  // 空席があるのに先頭の客を放置している間（待つほど増える）
+  STRESS_ENTRANCE_LEAVE: 10,      // 放置された客が怒って帰った時
+  ESCALATE_AFTER: 15,             // ふつうの客が呼び方を強める秒数
+
+  // --- 注文 ---
+  FAST_TALK_HIDE_AFTER: 2.5,      // 早口客のセリフが聞き取れなくなるまで（秒）
+  ASK_AGAIN_SHOW: 3,              // 聞き返した時に再表示される秒数
+  DRUNK_CORRECTION_CHANCE: 1.0,   // 酔っ払いが言い直す確率
+
+  // --- 会計 ---
+  CASH_RATIO: 0.45,               // 現金払いの割合
+  CASH_TRICKY_CHANCE: 0.3,        // 「5,080円で」のような小銭足し払いの確率
+  CASH_EXACT_CHANCE: 0.06,        // ちょうど払いの確率
+  CASHLESS_WEIGHTS: { credit: 4, emoney: 3, qr: 3 }, // キャッシュレスの内訳の出やすさ
+  CREDIT_INSTALL_CHANCE: 0.2,     // 一括以外（2回・リボ）を指定される確率
+  CREDIT_TOUCH_LIMIT: 10000,      // この金額以上はタッチ決済できず、差し込み＋暗証番号になる
+  CREDIT_PIN_CHANCE: 0.3,         // それ未満でも差し込み＋暗証番号になる確率
+  CREDIT_TOUCH_TIME: 0.8,         // タッチ決済の処理時間（秒）
+  CREDIT_PIN_TIME: 3.0,           // お客様が暗証番号を入れている待ち時間（秒）
+  EMONEY_TOUCH_TIME: 0.8,         // 電子マネーをかざして完了するまで（秒）
+  BALANCE_SHORT_CHANCE: 0.15,     // チャージ式電子マネー（交通系・WAON等）で残高不足になる確率
+  QR_SCAN_TIME: 1.0,              // お客様のバーコードを読み取る時間（秒）
+  QR_MPM_CHANCE: 0.35,            // お客様が店のQRを読む方式になる確率
+  QR_WRONG_AMOUNT_CHANCE: 0.4,    // その方式で、お客様が金額を打ち間違える確率
+  QR_REENTER_TIME: 2.5,           // 打ち直してもらう待ち時間（秒）
+  SHOW_CHANGE_AMOUNT: true,       // 現金会計でお釣りの金額を表示する（falseで暗算モード）
+  SHOW_TRAY_SUM: true,            // トレーに並べた合計額を表示する
+  TRAY_MAX: 20,
+
+  // --- 時間帯ごとの難易度（from=経過秒） ---
+  // spawn: 次の客が来るまでの秒数 / items: 1回の注文品数 / weights: 客タイプの出やすさ
+  // ---- ステージ（タイトルで選ぶ難易度）----
+  // weightMul: 客タイプの出やすさの倍率 ／ spawnMul: 来店間隔の倍率（小さいほど速い）
+  // items: 注文品数の増減 ／ trouble: トラブル系の確率の倍率（割り勘・グラス割り・残高不足・金額の打ち間違い など）
+  // stress: ストレスの溜まりやすさの倍率（ミス・待たせ・横柄な客など、増える分すべてにかかる）
+  STAGES: [
+    { name: 'ステージ1', title: '平日の早い時間', stars: 1, desc: '神客が多く、ペースもゆっくり。注文も少なめ',
+      weightMul: { polite: 4, normal: 1, rude: 0.15, fast: 0.4, drunk: 0.4, dantai: 0.5, chatty: 0.5 }, spawnMul: 1.35, items: -1, trouble: 0.5, stress: 1, scoreMul: 1 },
+    { name: 'ステージ2', title: '週末の夜', stars: 2, desc: 'いつもの居酒屋の夜',
+      weightMul: {}, spawnMul: 1.05, items: 0, trouble: 1, stress: 0.74, scoreMul: 1.3 },
+    { name: 'ステージ3', title: '金曜の繁華街', stars: 3, desc: '横柄な客だらけでトラブル続出。ペースも速く、注文も多い',
+      weightMul: { rude: 3.5, drunk: 1.8, chatty: 1.5, dantai: 1.5, fast: 1.3, polite: 0.25, normal: 0.7 }, spawnMul: 0.9, items: 1, trouble: 1.4, stress: 0.61, scoreMul: 1.6 },
+  ],
+
+  PHASES: [
+    { from: 0,   spawn: [11, 15], items: [1, 2], weights: { normal: 5, polite: 3, rude: 1, fast: 0, drunk: 0, dantai: 0 }, announce: '🏮 開店！いらっしゃいませー！' },
+    { from: 40,  spawn: [7, 10],  items: [1, 3], weights: { normal: 4, polite: 2, rude: 2, fast: 2, drunk: 0, dantai: 0, chatty: 1.5 }, announce: '🍻 だんだん混んできた！' },
+    { from: 85,  spawn: [6.5, 9], items: [2, 4], weights: { normal: 3, polite: 2, rude: 2, fast: 2, drunk: 2, dantai: 1.5, chatty: 1.5 }, announce: '🎉 団体・酔っ払いが来はじめた' },
+    { from: 135, spawn: [5.5, 7.5], items: [2, 4], weights: { normal: 2, polite: 1, rude: 3, fast: 3, drunk: 2, dantai: 2, chatty: 2 }, announce: '🔥 ピークタイム突入' },
+  ],
+
+  // --- 「これ、同じの！」（空のグラスを見せて追加注文） ---
+  SAME_ORDER_CHANCE: 0.6,         // 追加注文のうち「同じの」になる確率（前にドリンクを頼んでいた時）
+  SAME_HINT_DELAY: 3,             // 品名がわかる（「生ビールです」と出る）までの秒数
+
+  // --- 割り勘 ---
+  SPLIT_CHANCE: 0.25,             // 3人以上の組が「別々で」と言う確率
+  SPLIT_CHANCE_BIG: 0.4,          // 団体・駆け込み客の場合
+  SPLIT_CHANCE_MAX: 0.5,          // ステージで確率が上がっても、ここで頭打ち
+  SPLIT_PAYERS: [2, 2],           // 何人に分けて払うか（最大2人まで）
+
+  // --- ラストオーダー駆け込み・閉店後の居座り ---
+  LO_AT: 30,                      // 残り何秒でラストオーダー（以降は普通の客は来ない。駆け込み客が来る）
+  OVERTIME_STAY: 5,               // 閉店後、駆け込み客が追加注文を続ける秒数（その後は帰り支度）
+  OVERTIME_MAX: 9,                // この秒数を過ぎたら、食事中でも強制的に会計へ
+  OVERTIME_END: 15,               // 閉店後の残業はこの秒数で必ず終わる（会計が済んでいなければ店長が引き取る）
+  LINGER_EAT_TIME: [3, 4],        // 居座り中、次の追加注文までの秒数
+
+  // --- からみ客（雑談） ---
+  CHAT_ROUNDS: [2, 4],            // 雑談が何往復続くか
+  CHATTY_NO_ORDER_CHANCE: 0.35,   // 雑談だけして「特に用はない」で終わる確率
+  CHATTY_MAX_CALLS: 3,            // 1組が呼ぶ最大回数
+  STRESS_CHAT: 1,                 // 雑談1往復のストレス
+  STRESS_CHAT_COLD: 2,            // そっけなく返して絡まれた時
+
+  // --- リザルト／シェア ---
+  REAL_SHIFT_HOURS: 8,
+
+  // ---- スコア ----
+  // スコア = 売上(円)×SCORE_PER_YEN ＋ 耐えた秒数×SCORE_PER_SEC。ブチギレずに閉店まで完走したら ×CLEAR_BONUS
+  SCORE_PER_YEN: 0.1,
+  SCORE_PER_SEC: 10,
+  CLEAR_BONUS: 1.5,
+  // 難易度ボーナスは STAGES の scoreMul（ステージ1 ×1／2 ×1.3／3 ×1.6）
+  // ---- 称号（最終スコアがこの点数以上で獲得。上から順に高い） ----
+  RANKS: [
+    { min: 9500, icon: '😇', name: '店員さんは神様です', note: 'もはや後光が差している' },
+    { min: 8000, icon: '👑', name: '伝説の看板店員', note: 'あなた目当てで来る客がいる' },
+    { min: 6500, icon: '🛡️', name: 'ホールの守護神', note: 'どんな客もさばききる' },
+    { min: 5000, icon: '🎖️', name: 'バイトリーダー', note: 'シフトの穴は全部あなたが埋める' },
+    { min: 3500, icon: '🏃', name: '頼れる中堅', note: 'ピークタイムもなんとか回せる' },
+    { min: 2500, icon: '🍺', name: '一人前のホール係', note: '生ビールの注ぎ方はもう完璧' },
+    { min: 1500, icon: '🐣', name: 'ホールの新人', note: '「いらっしゃいませ」の声は出てる' },
+    { min: 0,    icon: '🔰', name: '見習いバイト', note: 'まずは笑顔から' },
+  ],
+  // ---- 合計スコア系の称号（3ステージの自己ベストの合計で獲得） ----
+  TOTAL_RANKS: [
+    { min: 30000, icon: '⛩️', name: '地獄亭に祀られし店員', note: '店の奥に神棚ができた' },
+    { min: 25000, icon: '🏮', name: '地獄亭の店長', note: 'のれんを背負う者' },
+    { min: 20000, icon: '👔', name: '店長代理', note: '店長が休みの日はあなたが店長' },
+    { min: 16000, icon: '🗝️', name: '店の鍵を預かる人', note: '開店も閉店もあなた次第' },
+    { min: 12000, icon: '📛', name: '金の名札', note: '新人の教育係を任される' },
+    { min: 8000,  icon: '🍶', name: '常連に覚えられた店員', note: '「いつものね」が通じる' },
+    { min: 3000,  icon: '🌱', name: '地獄亭のアルバイト', note: 'ここからすべてが始まる' },
+  ],
+  // ---- ブチギレ演出の規模 ----
+  // 開店から何秒耐えてブチギレたかで、破壊の規模が上がる（閉店後の居座りでキレたら最大）
+  // Lv1 お盆を叩きつける ／ Lv2 ちゃぶ台返し ／ Lv3 客をぶっとばす ／ Lv4 店ごと破壊
+  RAGE_LEVEL_AT: [0, 45, 90, 135],
+
+  SHARE_URL: 'https://red-freegames.github.io/tenin-kamisama/',   // 公開URL（RED FREE GAMES）
+  HASHTAGS: '#店員さんは神様です',
+};
+
+/* ============================================================
+   ■ メニュー
+   ============================================================ */
+let MENU = [
+  { id: 'beer',    name: '生ビール',     emoji: '🍺', price: 580, cat: 'drink' },
+  { id: 'sake',    name: '日本酒',       emoji: '🍶', price: 650, cat: 'drink' },
+  { id: 'high',    name: 'ハイボール',   emoji: '🥃', price: 480, cat: 'drink' },
+  { id: 'lemon',   name: 'レモンサワー', emoji: '🍋', price: 450, cat: 'drink' },
+  { id: 'edamame', name: '枝豆',         emoji: '🫛', price: 380, cat: 'food' },
+  { id: 'karaage', name: '唐揚げ',       emoji: '🍗', price: 620, cat: 'food' },
+  { id: 'tofu',    name: '冷奴',         emoji: '🧊', price: 350, cat: 'food' },
+  { id: 'oden',    name: 'おでん',       emoji: '🍢', price: 520, cat: 'food' },
+  { id: 'potato',  name: 'ポテトフライ', emoji: '🍟', price: 450, cat: 'food' },
+  { id: 'chazuke', name: 'お茶漬け',     emoji: '🍵', price: 480, cat: 'food' },
+];
+let MB = Object.fromEntries(MENU.map(m => [m.id, m]));
+const KANA = ['', 'ひとつ', 'ふたつ', 'みっつ', 'よっつ', 'いつつ'];
+
+/* キャッシュレス：客の言い方から「どの支払い方法か」を判断するのが脳トレ要素 */
+// クレジット：ブランド名で言われても「クレジット」を選べばよい（端末がカードから判別する）
+const CREDIT_PHRASES = ['カードで', 'クレジットで', 'VISAで', 'JCBで', 'マスターで', 'アメックスで', 'カードのタッチで'];
+// 電子マネー：店員が端末でブランドを選ぶ。prepaid=チャージ式（残高不足が起きる）
+const EMONEY = {
+  '交通系IC': { prepaid: true,  phrases: ['Suicaで', 'PASMOで', 'ICOCAで', '交通系で'] },
+  'iD':       { prepaid: false, phrases: ['iDで', 'Apple Payで…あ、iDです'] },
+  'QUICPay':  { prepaid: false, phrases: ['QUICPayで', 'クイックペイで', 'Apple Payの、QUICPayで'] },
+  'WAON':     { prepaid: true,  phrases: ['WAONで'] },
+  'nanaco':   { prepaid: true,  phrases: ['nanacoで'] },
+  '楽天Edy':  { prepaid: true,  phrases: ['Edyで', '楽天Edyで'] },
+};
+// QRコード決済：ブランドは自動判別なので「QRコード決済」を選べばよい
+const QR_PHRASES = { 'PayPay': ['PayPayで', 'ペイペイで'], '楽天ペイ': ['楽天ペイで'], 'd払い': ['d払いで'], 'au PAY': ['au PAYで'] };
+const DENOMS = [10000, 5000, 1000, 500, 100, 50, 10];
+
+/* ============================================================
+   ■ 客タイプ（言い方・話す速さ・ストレスへの影響）
+   ============================================================ */
+const PEOPLE = ['🧑', '👩', '👨', '🧔', '👱‍♀️', '👩‍🦰', '🧑‍🦱', '👴', '👵', '👱'];
+/* 顔の部品。肌・髪の色と髪型を組み合わせて、なんとなく人っぽい顔にする */
+const SKINS = ['#f6d3b3', '#efc39a', '#e2ab7f', '#c98b5e', '#f9dcc4'];
+const HAIRS = ['#1d1410', '#2c1d14', '#4a2f1d', '#6b4a2a', '#151515', '#8a8a8a', '#b0773f'];
+const HAIR_STYLES = ['short', 'short', 'long', 'bun', 'bald', 'spiky'];
+const TYPE_MOOD = { normal: 'n', polite: 'pol', rude: 'rude', fast: 'o', drunk: 'drunk', dantai: 'party', chatty: 'smirk', kakekomi: 'wide' };
+const makeLook = m => ({ sk: pick(SKINS), hr: pick(HAIRS), st: pick(HAIR_STYLES), m });
+const headHTML = L => `<span class="hd h-${L.st} m-${L.m}" style="--sk:${L.sk};--hr:${L.hr}"><i class="hr"></i><i class="ey l"></i><i class="ey r"></i><i class="br l"></i><i class="br r"></i><i class="ck l"></i><i class="ck r"></i><i class="mo"></i></span>`;
+let TYPES = {
+  normal: { label: 'ふつう', badge: '', lead: '🙂', lineDelay: 1.0, lineStress: 0,
+    call: ['すみませーん！', '注文いいですか？', 'お願いしまーす！'], call2: ['すみませーん！！', 'あのー…まだですか？'],
+    fmt: (m, q) => `${m.name}を${q}つ`, end: '以上で！',
+    orderMiss: 'え、違いますよ〜', thanksOrder: 0, thanksPay: 1.5, payDone: 'ごちそうさまー' },
+  polite: { label: 'ていねい', badge: '😊', lead: '😊', lineDelay: 1.1, lineStress: 0,
+    call: ['すみません、お願いします', 'お手すきの時で大丈夫です〜'], call2: ['すみません、注文いいですか？'],
+    fmt: (m, q) => `${m.name}を${q}つお願いします`, end: '以上でお願いします🙏',
+    orderMiss: 'あの…ちょっと違うかもです', thanksOrder: 3, thanksPay: 6, payDone: 'ごちそうさまでした！おいしかったです' },
+  rude: { label: '横柄', badge: '😠', lead: '😠', lineDelay: 0.8, lineStress: 1, rude: true,
+    call: ['おい！注文！', 'ちょっと！こっち！'],
+    nags: ['おーい、まだ？', '遅えよ', 'いつまで待たせんの？', 'こっち先だろ', 'おい、聞こえてる？', 'チッ…'],
+    fmt: (m, q) => `${m.name}${q}つ`, end: '以上。早くしてね',
+    orderMiss: 'は？全然ちげーよ', thanksOrder: 0, thanksPay: 0, payDone: '…' },
+  fast: { label: '早口', badge: '💨', lead: '😗', lineDelay: 0.35, lineStress: 0.8, hide: true,
+    call: ['すいませんちゅうもんいいすか！'], call2: ['すいませーん！！'],
+    fmt: (m, q) => `${m.name}${q}！`, end: 'いじょうで！',
+    orderMiss: 'ちがうちがう！', thanksOrder: 0, thanksPay: 1, payDone: 'どもっす！' },
+  drunk: { label: '酔っ払い', badge: '🥴', lead: '🥴', lineDelay: 2.4, lineStress: 0.6, correction: true,
+    call: ['てんいんさ〜ん！ヒック', 'おーい、ちゅうも〜ん'], call2: ['てんいんさ〜〜ん！！'],
+    fmt: (m, q) => `えーっと…${m.name}…${KANA[q]}…`, end: 'いじょ〜…ヒック',
+    orderMiss: 'んぁ？ちがうよぉ〜', thanksOrder: 0, thanksPay: 1, payDone: 'ごちそ〜さ〜ん！' },
+  dantai: { label: '団体', badge: '🎉', lead: '🥳', lineDelay: 0.9, lineStress: 0.3, items: 5, size: 6, bigQty: true,
+    call: ['すみませーん！まとめて頼みまーす！'], call2: ['すみませーーん！！'],
+    fmt: (m, q) => `${m.name}${q}つ！`, end: '以上でーす！',
+    orderMiss: '違う違う〜！', thanksOrder: 1, thanksPay: 2, payDone: 'ごちそうさまでしたー！' },
+  // 用もないのに話しかけてくる客：雑談が終わらないと注文に入れない。注文も小出しで細かい
+  chatty: { label: 'からみ', badge: '💬', lead: '😏', lineDelay: 1.3, lineStress: 0.4, chatty: true, piecemeal: true,
+    call: ['ねぇねぇ店員さ〜ん', 'ちょっといい〜？', 'ねぇ、ちょっと〜'], call2: ['ねぇってば〜'],
+    fmt: (m, q) => `${m.name}${q}つ`, end: 'とりあえずそんな感じ〜',
+    orderMiss: 'え〜違うよ〜ちゃんと聞いてた？', thanksOrder: 0, thanksPay: 0, payDone: 'また来るね〜！' },
+  // ラストオーダー間際の駆け込み客：大量に頼み、閉店後も帰らない（ランダムには来ない）
+  kakekomi: { label: '駆け込み', badge: '⏰', lead: '🤪', lineDelay: 0.7, lineStress: 0.5, items: 6, size: 5, bigQty: true, kakekomi: true,
+    call: ['ラストオーダーまだいけます！？', 'すみませーん！今のうちに！'], call2: ['すみませーーん！！'],
+    fmt: (m, q) => `${m.name}${q}つ！`, end: 'とりあえず以上！あ、まだ頼むかも',
+    orderMiss: '違う違う〜！', thanksOrder: 0, thanksPay: 1, payDone: 'いや〜長居しちゃった！' },
+};
+// からみ客の雑談
+let CHAT_LINES = ['ねぇ、何歳？', 'この辺に住んでるの？', 'バイト何時まで？', 'おすすめって何？…ふーん', '俺も昔、居酒屋でバイトしててさ〜',
+  'LINEやってる？', '今日めっちゃ忙しいね〜', 'ここの店長って怖い？', '学生？', 'この店、何年目？', 'その名札の名前、本名？'];
+// 閉店後に居座る客のセリフ
+let LINGER_LINES = ['あと一杯だけ〜！', 'え、もう閉店？まだいいでしょ', 'シメ頼んでいい？', '最後の最後！', 'ちょっとだけ追加〜', 'まだ電車あるし大丈夫っしょ'];
+
+/* ============================================================
+   ■ 小さなユーティリティ
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const randR = r => rand(r[0], r[1]);
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const yen = n => '¥' + n.toLocaleString('ja-JP');
+const ceilTo = (n, u) => Math.ceil(n / u) * u;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function weightedPick(w) {
+  const ents = Object.entries(w).filter(([, v]) => v > 0);
+  let r = Math.random() * ents.reduce((s, [, v]) => s + v, 0);
+  for (const [k, v] of ents) { if ((r -= v) <= 0) return k; }
+  return ents[0][0];
+}
+/* 値が変わった時だけDOMを書き換える（毎フレーム描画のコストを抑える） */
+function setText(el, t) { if (el._t !== t) { el._t = t; el.textContent = t; } }
+function setCls(el, c) { if (el._c !== c) { el._c = c; el.className = c; } }
+
+/* ============================================================
+   ■ 効果音（WebAudio APIで生成。音声ファイルなし）
+   ============================================================ */
+const SFX = {
+  ctx: null, master: null, muted: false,
+  init() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain(); this.master.gain.value = 0.6;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) { /* 音が出なくてもゲームは続行 */ }
+  },
+  tone(f, d, type = 'sine', v = 0.2, delay = 0, f2 = null) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + d + 0.05);
+  },
+  noise(d, v = 0.2, delay = 0, hp = 1200) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay, n = Math.floor(this.ctx.sampleRate * d);
+    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = this.ctx.createBufferSource(); s.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp;
+    const g = this.ctx.createGain(); g.gain.value = v;
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t);
+  },
+  bell()   { this.tone(1320, 0.5, 'sine', 0.22); this.tone(1760, 0.6, 'sine', 0.16, 0.12); },  // 呼び出しベル（ピンポーン）
+  regBell(){ this.tone(2093, 0.7, 'triangle', 0.18); this.tone(2093, 0.5, 'triangle', 0.1, 0.18); },// レジの呼び鈴（チーン）
+  tap()    { this.tone(700, 0.05, 'square', 0.05); },
+  voice(p) { this.tone(p, 0.07, 'triangle', 0.08, 0, p * 1.15); },                              // セリフのピコピコ音
+  coin()   { this.tone(2400, 0.06, 'square', 0.06); this.tone(3200, 0.12, 'square', 0.05, 0.05); },
+  bill()   { this.noise(0.12, 0.15, 0, 2500); },
+  ok()     { this.tone(880, 0.1, 'triangle', 0.2); this.tone(1175, 0.16, 'triangle', 0.2, 0.09); },
+  beep()   { this.tone(1800, 0.12, 'square', 0.08); },
+  cash()   { this.tone(1568, 0.08, 'square', 0.1); this.tone(2093, 0.5, 'triangle', 0.18, 0.08); for (let i = 0; i < 4; i++) this.tone(2600 + i * 200, 0.08, 'square', 0.04, 0.15 + i * 0.05); },
+  error()  { this.buzz(60); this.tone(170, 0.22, 'sawtooth', 0.18); this.tone(120, 0.3, 'sawtooth', 0.18, 0.12); },
+  nag()    { this.tone(320, 0.14, 'square', 0.07, 0, 200); },
+  heart()  { this.tone(70, 0.12, 'sine', 0.5); this.tone(60, 0.14, 'sine', 0.4, 0.16); },
+  rage()   { this.buzz([90, 50, 90, 50, 300]); this.noise(0.9, 0.4, 0, 200); this.tone(140, 1.2, 'sawtooth', 0.3, 0, 40); },
+  buzz(p)  { if (!this.muted && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } },   // スマホの振動
+  close()  { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.18, i * 0.15)); },
+  homerun(){ this.tone(2200, 0.05, 'square', 0.15); this.tone(900, 0.5, 'sine', 0.15, 0.05, 2400); this.noise(0.5, 0.15, 0.05, 1500); },
+  cancel() { this.tone(500, 0.06, 'square', 0.06); this.tone(330, 0.09, 'square', 0.06, 0.06); },
+  crash()  { this.noise(0.5, 0.5, 0, 900); this.tone(90, 0.4, 'sawtooth', 0.25, 0, 40); for (let i = 0; i < 5; i++) this.tone(2400 + Math.random() * 2400, 0.05, 'square', 0.05, 0.05 + i * 0.05); },
+  whoosh() { this.noise(0.6, 0.25, 0, 400); this.tone(300, 0.6, 'sine', 0.15, 0, 1500); },
+  boom()   { this.buzz([300, 80, 500]); this.noise(1.6, 0.6, 0, 120); this.tone(60, 1.6, 'sine', 0.6, 0, 25); },
+  start()  { [784, 988, 1175].forEach((f, i) => this.tone(f, 0.15, 'square', 0.08, i * 0.08)); },
+};
+const VOICE_PITCH = { normal: 520, polite: 640, rude: 260, fast: 760, drunk: 330, dantai: 560, chatty: 470, kakekomi: 600 };
+
+/* ============================================================
+   ■ ゲーム状態
+   ============================================================ */
+let S = null;          // 1プレイ分の状態はすべてここ
+const tableEls = [];   // テーブルのDOM参照（生成は1回だけ）
+
+function newState() {
+  return {
+    phase: 'play',                 // play | rage | closing | result
+    timeLeft: CONFIG.SHIFT_SECONDS, elapsed: 0,
+    stage: curStage,                 // 選んだステージ（0〜2）
+    sales: 0, stress: 0, stressGain: 0, maxStress: 0,
+    cleaning: -1, cleaned: 0, glassBroken: 0,   // 片付け中の卓（-1 はなし）
+    served: 0, walkouts: 0, missOrder: 0, missPayType: 0, missChange: 0, askAgain: 0,
+    tables: Array.from({ length: CONFIG.TABLE_COUNT }, (_, i) => ({ idx: i, g: null, need: 0, prog: 0, glass: false })),
+    entrance: [], register: [],
+    spawnT: CONFIG.FIRST_SPAWN_AT, nextId: 1,
+    modal: null, heard: [], beatT: 0, phaseIdx: -1, rageAt: 0, rageLv: 0, cancels: 0,
+    loDone: false, overtime: false, overtimeT: 0,   // ラストオーダー済み／閉店後の居座り中
+  };
+}
+const getPhaseIdx = () => { let k = 0; CONFIG.PHASES.forEach((p, i) => { if (S.elapsed >= p.from) k = i; }); return k; };
+const groupTotal = g => Object.entries(g.items).reduce((s, [id, q]) => s + MB[id].price * q, 0);
+const allGroups = () => [...S.entrance, ...S.tables.map(t => t.g).filter(Boolean), ...S.register];
+
+/* ---------- ストレス増減（すべてここを通す） ---------- */
+function addStress(v, floatIt = true) {
+  if (S.phase !== 'play' || v === 0) return;
+  if (v > 0) v *= stage().stress ?? 1;   // ステージごとのストレスの溜まりやすさ
+  S.stress = clamp(S.stress + v, 0, 100);
+  if (v > 0) S.stressGain += v;
+  S.maxStress = Math.max(S.maxStress, S.stress);
+  if (floatIt) fxFloat((v > 0 ? '+' : '') + Math.round(v) + (v > 0 ? ' 💢' : ' 😌'), $('gauge'), v > 0 ? 'bad' : 'good');
+}
+/* 刺さった一言を覚えておく（結果の「今日いちばん刺さった一言」に出す） */
+function hear(text) {
+  S.heard.push(text);
+}
+/* 今のステージ。トラブル系の確率はステージの倍率をかけて使う */
+let curStage = 1;
+const stage = () => { const i = S ? S.stage : curStage; return { ...CONFIG.STAGES[i], ...STORE.stages[i] }; };   // 名前と説明は店ごと
+const tr = key => Math.min(1, CONFIG[key] * stage().trouble);
+
+/* ============================================================
+   ■ 客の出現・移動
+   ============================================================ */
+function spawnGroup() {
+  if (S.entrance.length >= CONFIG.ENTRANCE_MAX) return;
+  const ph = CONFIG.PHASES[getPhaseIdx()];
+  const st = stage(), w = {};
+  for (const [k, v] of Object.entries(ph.weights)) w[k] = v * (st.weightMul[k] ?? 1);   // ステージで客層を変える
+  if (allGroups().some(g => g.type === 'dantai')) w.dantai = 0;   // 団体は同時に1組まで
+  const items = ph.items.map(n => clamp(n + st.items, 1, 6));   // ステージで注文の品数を増減
+  S.entrance.push(makeGroup(weightedPick(w), items));
+}
+function makeGroup(type, itemRange) {
+  const T = TYPES[type];
+  const size = T.size || randi(1, 4);
+  const faces = [T.lead, ...Array.from({ length: size - 1 }, () => pick(PEOPLE))];
+  // 見た目（CSSで描く顔）。先頭の人の表情は客タイプで決まり、連れの人はふつうの顔
+  const looks = Array.from({ length: size }, (_, i) => makeLook(i === 0 ? (STORE.moods[type] || TYPE_MOOD[type]) : pick(['n', 'n', 'pol', 'o'])));
+  return {
+    id: S.nextId++, type, size, faces, looks, state: 'queue', t: 0, t0: 1, waitT: 0,
+    nagT: CONFIG.RUDE_NAG_INTERVAL, ignoredT: 0, entNagT: 0, items: {}, reorder: false, escalated: false, calls: 0,
+    table: -1, bubble: '', itemRange, pay: null, splits: null, splitIdx: 0,
+  };
+}
+
+function toCalling(g) {
+  const T = TYPES[g.type];
+  g.state = 'calling'; g.waitT = 0; g.escalated = false; g.nagT = CONFIG.RUDE_NAG_INTERVAL;
+  g.bubble = (T.kakekomi && S.overtime) ? pick(LINGER_LINES)
+    : (g.reorder && !T.chatty) ? TX.reorder[T.rude ? 1 : 0] : pick(T.call);
+  SFX.bell();
+  if (T.rude) { addStress(CONFIG.STRESS_RUDE_CALL); hear(g.bubble, g); }
+}
+
+/* 食べ終わったあと、また呼ぶかどうか */
+function wantsMore(g) {
+  const T = TYPES[g.type];
+  if (T.kakekomi) return !(S.overtime && S.overtimeT >= CONFIG.OVERTIME_STAY);   // 駆け込み客は居座り終わるまで帰らない
+  if (T.chatty) return g.calls < CONFIG.CHATTY_MAX_CALLS && Math.random() < 0.7;  // からみ客は何度も呼ぶ
+  return !g.reorder && Math.random() < tr('REORDER_CHANCE');
+}
+
+function toRegister(g, tbl) {
+  const T = TYPES[g.type];
+  g.state = 'register'; g.waitT = 0; g.nagT = CONFIG.RUDE_NAG_INTERVAL;
+  setupPayment(g);
+  g.bubble = g.splits ? '別々でお願いしまーす！' : T.rude ? 'おい、会計！' : 'お会計で！';
+  makeDirty(tbl, g);
+  S.register.push(g);
+  SFX.regBell();
+  if (T.rude) { addStress(CONFIG.STRESS_RUDE_CALL); hear(g.bubble, g); }
+}
+
+/* 割り勘にするか決め、1人ずつの支払いを用意する */
+function setupPayment(g) {
+  const T = TYPES[g.type], total = groupTotal(g);
+  const chance = Math.min(CONFIG.SPLIT_CHANCE_MAX, (g.type === 'dantai' || T.kakekomi) ? tr('SPLIT_CHANCE_BIG') : tr('SPLIT_CHANCE'));
+  g.splitIdx = 0;
+  if (g.size >= 3 && Math.random() < chance) {
+    const n = Math.min(g.size, randi(...CONFIG.SPLIT_PAYERS));
+    const per = Math.floor(total / n / 10) * 10;          // 10円単位で割って、端数は最後の人
+    g.splits = Array.from({ length: n }, (_, i) => {
+      const amount = i === n - 1 ? total - per * (n - 1) : per;
+      return { amount, pay: genPayment(g, amount) };
+    });
+    g.pay = g.splits[0].pay;
+  } else { g.splits = null; g.pay = genPayment(g, total); }
+}
+/* 今会計している人の支払額（割り勘なら1人分） */
+const payAmount = g => g.splits ? g.splits[g.splitIdx].amount : groupTotal(g);
+
+/* 支払い方法を決める（実際の決済端末の流れに合わせて、方法ごとに必要な操作が違う） */
+function genPayment(g, total) {
+  if (Math.random() < CONFIG.CASH_RATIO) return cashPayment(total, g);
+  const kind = weightedPick(CONFIG.CASHLESS_WEIGHTS);
+  if (kind === 'credit') {
+    // クレジット：ブランドはカードを読めば端末が判別するので選ばない。支払い回数だけ選ぶ
+    const inst = Math.random() < tr('CREDIT_INSTALL_CHANCE') ? pick(['2回', 'リボ']) : '一括';
+    const pin = total >= CONFIG.CREDIT_TOUCH_LIMIT || Math.random() < tr('CREDIT_PIN_CHANCE');
+    const tail = inst === '一括' ? '一括で' : inst === '2回' ? '2回払いで' : 'リボで';
+    return { method: 'credit', inst, pin, phrase: `${pick(CREDIT_PHRASES)}、${tail}` };
+  }
+  if (kind === 'emoney') {
+    // 電子マネー：かざす前に、店員が端末でブランドを選ぶ必要がある
+    const brand = pick(Object.keys(EMONEY));
+    return { method: 'emoney', brand, prepaid: EMONEY[brand].prepaid, phrase: pick(EMONEY[brand].phrases) };
+  }
+  // QRコード決済：店がお客様のバーコードを読む方式（ブランド自動判別）か、
+  // お客様が店のQRを読んで自分で金額を入れる方式（店員が画面の金額を目で確認）
+  const brand = pick(Object.keys(QR_PHRASES));
+  const mpm = Math.random() < tr('QR_MPM_CHANCE');
+  const phoneAmount = mpm && Math.random() < tr('QR_WRONG_AMOUNT_CHANCE') ? wrongAmount(total) : total;
+  return { method: 'qr', brand, mpm, phoneAmount, phrase: pick(QR_PHRASES[brand]) + (mpm ? '。お店のQR読みますね' : '') };
+}
+/* お客様の打ち間違い金額（桁の入れ違い・100円違いなど） */
+function wrongAmount(total) {
+  const s = String(total), cands = [total + 100, total - 100, total + 10, total + 1000];
+  for (let i = 0; i < s.length - 1; i++) if (s[i] !== s[i + 1]) cands.push(+(s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2)));
+  return pick(cands.filter(v => v > 0 && v !== total));
+}
+function cashPayment(total, g) {
+  let paid;
+  if (Math.random() < CONFIG.CASH_EXACT_CHANCE) paid = total;
+  else {
+    const cands = [ceilTo(total, 1000), ceilTo(total + 1, 5000), ceilTo(total + 1, 10000)];
+    paid = pick(cands);
+    // 「5,080円で」「5,280円で」のような小銭足し払い（お釣り計算が少しややこしくなる）
+    if (Math.random() < tr('CASH_TRICKY_CHANCE') && paid > total) paid += Math.random() < 0.5 ? total % 100 : total % 1000;
+  }
+  const rude = TYPES[g.type].rude;
+  const phrase = paid === total ? '現金で。ちょうどあります' : `${rude ? 'ほら、' : '現金で。'}${yen(paid)}で`;
+  return { method: 'cash', paid, change: paid - total, phrase };
+}
+
+/* ============================================================
+   ■ メインの更新処理（毎フレーム）
+   ============================================================ */
+function update(dt) {
+  S.elapsed += dt;
+  if (S.overtime) S.overtimeT += dt; else S.timeLeft -= dt;
+
+  // 時間帯の切り替わりを告知
+  const pi = getPhaseIdx();
+  if (pi !== S.phaseIdx) { S.phaseIdx = pi; toast((pi === 0 ? `${stage().name} ` : '') + CONFIG.PHASES[pi].announce); }
+
+  // ラストオーダー：普通の客は来なくなるが、駆け込み客が最優先で入ってくる
+  if (!S.loDone && S.timeLeft <= CONFIG.LO_AT) {
+    S.loDone = true;
+    toast(TX.lo);
+    S.entrance.unshift(makeGroup('kakekomi', [6, 6]));
+  }
+
+  // 来店（ラストオーダー後・閉店後は来ない）
+  S.spawnT -= dt;
+  if (S.spawnT <= 0 && !S.loDone) { spawnGroup(); S.spawnT = randR(CONFIG.PHASES[pi].spawn) * stage().spawnMul; }
+
+  // 片付け（空いた卓への案内は、入口をタップして店員がやる → seatFront）
+  const ct = S.cleaning >= 0 ? S.tables[S.cleaning] : null;
+  if (ct && !S.modal && (ct.prog += dt) >= ct.need) finishClean(ct);
+
+  // 各卓の進行
+  for (const tbl of S.tables) {
+    const g = tbl.g; if (!g) continue;
+    const T = TYPES[g.type];
+    switch (g.state) {
+      case 'seated':
+        if ((g.t -= dt) <= 0) toCalling(g);
+        break;
+      case 'calling':
+        g.waitT += dt;
+        nagCheck(g, dt);
+        if (!T.rude && !g.escalated && g.waitT > CONFIG.ESCALATE_AFTER && T.call2) { g.escalated = true; g.bubble = pick(T.call2); SFX.bell(); }
+        break;
+      case 'cooking':
+        if ((g.t -= dt) <= 0) {
+          g.state = 'eating'; g.t = g.t0 = randR(S.overtime && T.kakekomi ? CONFIG.LINGER_EAT_TIME : CONFIG.EAT_TIME);
+        }
+        break;
+      case 'eating':
+        if ((g.t -= dt) <= 0) {
+          if (wantsMore(g)) { g.reorder = true; toCalling(g); }
+          else toRegister(g, tbl);
+        }
+        break;
+    }
+    // 居座りが上限を超えたら、さすがに会計へ
+    if (S.overtime && T.kakekomi && S.overtimeT >= CONFIG.OVERTIME_MAX && ['eating', 'cooking', 'calling', 'seated'].includes(g.state)) toRegister(g, tbl);
+  }
+
+  // レジ・入口の待ち時間
+  for (const g of S.register) if (g.state === 'register') { g.waitT += dt; nagCheck(g, dt); }
+  for (const g of S.entrance) g.waitT += dt;
+  // 入口：空席があるのに先頭の客を放置すると、文句を言い出し、最後は怒って帰る
+  const ef = S.entrance[0];
+  if (ef && emptyTable()) {   // 片付け前の卓も、客から見れば「空いてる」
+    const T = TYPES[ef.type];
+    ef.ignoredT += dt;
+    if (ef.ignoredT >= CONFIG.ENTRANCE_NAG_AFTER && (ef.entNagT -= dt) <= 0) {
+      ef.entNagT = CONFIG.ENTRANCE_NAG_INTERVAL;
+      const list = T.kakekomi ? ENT_NAG.kakekomi : T.rude ? ENT_NAG.rude : ef.ignoredT < 12 ? ENT_NAG.soft : ENT_NAG.hard;
+      ef.bubble = pick(list.filter(s => s !== ef.bubble));   // 同じ文句を続けて言わない
+      hear(ef.bubble, ef); SFX.nag();
+    }
+    if (!T.kakekomi && ef.ignoredT >= CONFIG.ENTRANCE_LEAVE_AFTER) walkOut(ef);
+  }
+
+  updateModal(dt);
+  updateStress(dt);
+
+  // 心音（ストレス75%以上）
+  if (S.stress >= 75) {
+    if ((S.beatT -= dt) <= 0) { SFX.heart(); S.beatT = 0.95 - (S.stress - 75) / 25 * 0.45; }
+  }
+
+  // 終了判定
+  if (S.stress >= 100) return rage();
+  if (S.overtime && S.overtimeT >= CONFIG.OVERTIME_END) return endOvertime();   // 残業は最大15秒
+  if (!S.overtime && S.timeLeft <= 0) { S.timeLeft = 0; if (!startOvertime()) return closeShop(); }
+  if (S.overtime && !allGroups().length) return closeShop();   // 居座り客がやっと帰った
+}
+
+/* ---------- 入口の案内 ---------- */
+let ENT_NAG = {
+  soft: ['すみませーん、入れますか？', 'あの〜…', '（じっとこっちを見てる）', 'まだですか〜？'],
+  hard: ['空いてんじゃん', '席、空いてますよね？', 'あそこ空いてるでしょ', '見えてないの？'],
+  rude: ['おい、空いてんだろ！', 'いつまで立たせとくんだよ', 'ボーッとしてんなよ'],
+  kakekomi: ['まだ入れるでしょ？ねぇ！', 'ラストオーダー間に合うよね!?', '空いてんじゃん！早く！'],
+};
+const freeTable = () => S.tables.find(t => !t.g && !t.need);   // 座れる卓（片付け済み）
+const emptyTable = () => S.tables.find(t => !t.g);               // 客から見て空いている卓（片付け前でも）
+/* ---------- 卓の片付け ---------- */
+/* 客が帰った卓は汚れたまま。グラスが割れていると片付けが長くなる */
+function makeDirty(tbl, g, bad = false) {
+  const T = TYPES[g.type];
+  tbl.g = null; tbl.prog = 0;
+  // 酔っ払い・団体はグラスを割って帰りやすい
+  tbl.glass = bad || Math.random() < (T.correction || T.bigQty ? tr('GLASS_BREAK_CHANCE_DRUNK') : tr('GLASS_BREAK_CHANCE'));
+  tbl.need = CONFIG.CLEAN_WORK + (tbl.glass ? CONFIG.GLASS_EXTRA_WORK : 0);
+  if (tbl.glass) { S.glassBroken++; setTimeout(() => fxFloat(TX.badFloat, tableEls[tbl.idx].root, 'bad'), bad ? 900 : 0); SFX.crash(); }
+}
+/* 卓をタップすると片付け開始。ほかの対応をすると止まるが、進み具合は残る */
+function startClean(i) {
+  if (S.cleaning === i) return;
+  S.cleaning = i; SFX.tap();
+}
+function finishClean(t) {
+  t.need = t.prog = 0; t.glass = false; S.cleaning = -1; S.cleaned++;
+  addStress(-CONFIG.RELIEF_CLEAN_DONE);
+  SFX.ok(); fxFloat('片付け完了✨', tableEls[t.idx].root, 'good');
+}
+
+/* 入口の先頭の組を、空いている卓へ案内する（どの卓かは自動） */
+function seatFront() {
+  const g = S.entrance[0];
+  if (!g) return;
+  const tbl = freeTable();
+  if (!tbl) { toast(emptyTable() ? '先に卓を片付けないと案内できない' : '空いている席がありません'); SFX.nag(); return; }
+  S.cleaning = -1;   // 案内に行くので、片付けは中断
+  S.entrance.shift();
+  g.state = 'seated'; g.table = tbl.idx; g.t = g.t0 = randR(CONFIG.MENU_LOOK_TIME); g.bubble = '';
+  tbl.g = g;
+  addStress(-CONFIG.RELIEF_TASK_DONE);
+  SFX.ok();
+  fxFloat(TX.seat(g), tableEls[tbl.idx].root, 'talk');
+}
+/* 放置された客が怒って帰る */
+function walkOut(g) {
+  S.entrance.splice(S.entrance.indexOf(g), 1);
+  S.walkouts++;
+  const line = TYPES[g.type].rude ? 'もういい！二度と来ねえよ！' : 'もういい！帰ります！';
+  hear(line, g);
+  addStress(CONFIG.STRESS_ENTRANCE_LEAVE);
+  SFX.error();
+  fxFloat(line, $('entrance'), 'bad');
+}
+
+/* 残業の打ち切り：まだ会計が済んでいなければ、店長が代わりに会計してくれる */
+function endOvertime() {
+  for (const g of allGroups()) {
+    S.sales += g.splits ? g.splits.slice(g.splitIdx).reduce((s, p) => s + p.amount, 0) : groupTotal(g);
+    S.served++;
+  }
+  S.entrance = []; S.register = [];
+  for (const t of S.tables) if (t.g) t.g = null;
+  S.tookOver = true;
+  closeShop();
+}
+/* 閉店時間。駆け込み客がいれば帰らず「残業」に突入する（ほかの客は帰る） */
+function startOvertime() {
+  const k = allGroups().find(g => TYPES[g.type].kakekomi);
+  if (!k) return false;
+  S.overtime = true; S.overtimeT = 0;
+  if (S.modal && S.modal.g !== k) closeModal();
+  for (const t of S.tables) if (t.g && t.g !== k) { t.g = null; t.need = CONFIG.CLEAN_WORK; t.prog = 0; t.glass = false; }
+  S.register = S.register.filter(g => g === k);
+  if (S.entrance.includes(k)) {
+    const t = S.tables.find(t => !t.g);
+    t.g = k; t.need = t.prog = 0; t.glass = false; if (S.cleaning === t.idx) S.cleaning = -1; k.table = t.idx; k.state = 'seated'; k.t = k.t0 = 1;
+  }
+  S.entrance = [];
+  toast(TX.overtime);
+  return true;
+}
+
+/* 横柄な客の催促 */
+function nagCheck(g, dt) {
+  const T = TYPES[g.type]; if (!T.rude) return;
+  if ((g.nagT -= dt) <= 0) {
+    g.nagT = CONFIG.RUDE_NAG_INTERVAL;
+    g.bubble = pick(T.nags); hear(g.bubble, g);
+    SFX.nag(); addStress(CONFIG.STRESS_RUDE_NAG);
+  }
+}
+
+/* 詰まりによるじわじわストレス／回復 */
+function updateStress(dt) {
+  const growth = w => 1 + Math.min(w * CONFIG.WAIT_GROWTH_PER_SEC, CONFIG.WAIT_GROWTH_CAP);
+  let p = 0;
+  for (const t of S.tables) if (t.g && t.g.state === 'calling') p += CONFIG.STRESS_CALL_PER_SEC * growth(t.g.waitT);
+  for (const g of S.register) if (g.state === 'register') p += CONFIG.STRESS_REGISTER_PER_SEC * growth(g.waitT);
+  p += S.entrance.length * CONFIG.STRESS_ENTRANCE_PER_SEC;
+  const ef = S.entrance[0];
+  if (ef && emptyTable()) p += CONFIG.STRESS_ENTRANCE_IGNORED_PER_SEC * growth(ef.ignoredT);   // 空席があるのに案内していない
+  if (p > 0) addStress(p * dt, false);
+  else addStress(-CONFIG.STRESS_RECOVER_PER_SEC * (S.modal ? CONFIG.STRESS_RECOVER_BUSY_RATIO : 1) * dt, false);
+}
+
+/* ============================================================
+   ■ 注文シート
+   ============================================================ */
+function buildOrderScript(g) {
+  const T = TYPES[g.type];
+  // 「これ、同じの！」：空のグラスを見せるだけ。品名は数秒後にやっとわかる
+  const drinks = Object.keys(g.items).filter(id => MB[id].cat === 'drink');
+  if (g.reorder && drinks.length && !T.chatty && Math.random() < tr('SAME_ORDER_CHANCE')) {
+    const id = pick(drinks), q = Math.random() < 0.6 ? 1 : 2;
+    return { req: { [id]: q }, lines: [`（空のグラスを見せて）これ、同じの${q === 1 ? '' : KANA[q]}！`], hint: `（${MB[id].name}です）` };
+  }
+  const n = g.reorder ? randi(...CONFIG.REORDER_ITEMS) : (T.items || randi(g.itemRange[0], g.itemRange[1]));
+  const chosen = shuffle(MENU.slice()).slice(0, n);
+  const req = {}, lines = [];
+  for (const m of chosen) {
+    const r = Math.random();
+    const q = T.bigQty ? (r < 0.3 ? 1 : r < 0.7 ? 2 : r < 0.92 ? 3 : 4)
+      : T.piecemeal ? (r < 0.2 ? 1 : r < 0.7 ? 2 : 3)
+      : (r < 0.6 ? 1 : r < 0.9 ? 2 : 3);
+    req[m.id] = q;
+    lines.push((g.type === 'dantai' ? pick(PEOPLE) + ' ' : '') + T.fmt(m, q));
+  }
+  // からみ客：一度に言わず、あとから「もう1つ追加」と小出しにする
+  if (T.piecemeal) {
+    const first = [], later = [];
+    for (const m of chosen) {
+      const q = req[m.id];
+      if (q >= 2) { const a = randi(1, q - 1); first.push(T.fmt(m, a)); later.push(`あ、${m.name}もう${q - a}つ追加で`); }
+      else first.push(T.fmt(m, q));
+    }
+    lines.length = 0;
+    lines.push(...first, 'あと…いや、なんでもない', ...shuffle(later));
+  }
+  // 酔っ払い：途中で1品だけ言い直す
+  if (T.correction && Math.random() < CONFIG.DRUNK_CORRECTION_CHANCE) {
+    const old = pick(chosen), q = req[old.id];
+    const nw = pick(MENU.filter(m => !(m.id in req)));
+    delete req[old.id]; req[nw.id] = q;
+    lines.push(`あ、やっぱ${old.name}ナシ！${nw.name}${KANA[q]}にして〜`);
+  }
+  lines.push(T.end);
+  return { req, lines, hint: '' };
+}
+
+function openOrder(g) {
+  const T = TYPES[g.type];
+  const sc = buildOrderScript(g);
+  g.state = 'ordering';
+  S.modal = { kind: 'order', g, req: sc.req, lines: sc.lines, shown: 0, nextT: 0.4, ticket: {}, done: false,
+    hintText: sc.hint, hintAt: 0,
+    // からみ客は雑談パートから始まる
+    phase: T.chatty ? 'chat' : 'order', chatLeft: randi(...CONFIG.CHAT_ROUNDS), closeT: 0,
+    noOrder: T.chatty && Math.random() < tr('CHATTY_NO_ORDER_CHANCE') };
+  if (T.chatty) g.calls++;
+  // ハンディ端末の状態：カテゴリタブ・数量（先に数量を押してから品を押す。押さなければ1）
+  S.modal.tab = 'drink'; S.modal.qty = 1; S.modal.err = '';
+  const chat = S.modal.phase === 'chat';
+  const sheet = $('sheet');
+  sheet.innerHTML = `
+    <div class="sh-head">
+      <div class="sh-title">${TX.sheetTitle(g)}</div>
+      <button class="btn small" data-act="later">あとで</button>
+    </div>
+    <div class="sh-alert" id="shAlert"></div>
+    <div class="speech"><div class="speaker">${headHTML(g.looks[0])}</div><div class="lines" id="lines"></div></div>
+    <div class="order-guide wait" id="orderGuide">${chat ? '💬 雑談が始まった…' : T.hide ? '💨 早口！すぐ聞き取れなくなるので急いで' : TX.listen}</div>
+    <div class="chat ${chat ? '' : 'hidden'}" id="chatBox">
+      <button class="btn" data-act="chat" data-r="smile">${TX.chatBtns[0]}</button>
+      <button class="btn" data-act="chat" data-r="cold">${TX.chatBtns[1]}</button>
+      <button class="btn primary" data-act="chat" data-r="steer">${TX.chatBtns[2]}</button>
+    </div>
+    <div class="handy ${chat ? 'hidden' : ''}" id="handy">
+      <div class="lcd">
+        <div class="lcd-head"><span>卓 ${String(g.table + 1).padStart(2, '0')}</span><span id="lcdCount"></span></div>
+        <div class="lcd-body" id="ticketList"></div>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div class="keys" id="keys"></div>
+      <div class="qty"><span class="qty-l">数量</span><div class="qty-keys" id="qtyKeys"></div></div>
+      <div class="handy-foot">
+        <button class="hk ask" data-act="ask">もう一回…</button>
+        <button class="hk cancel" data-act="cancel" id="cancelBtn" disabled>取消</button>
+        <button class="hk send" data-act="submit" id="submitBtn" disabled>送信</button>
+      </div>
+    </div>`;
+  showSheet();
+  renderHandy();
+  SFX.tap();
+  if (chat) sayLine(pick(CHAT_LINES));
+}
+
+/* からみ客との雑談。返し方で長さが変わる */
+function chatReply(r) {
+  const m = S.modal, g = m.g;
+  if (m.phase !== 'chat' || m.closeT > 0) return;
+  SFX.tap();
+  if (r === 'smile') { sayLine(TX.chatSmile, 'me'); m.chatLeft--; addStress(CONFIG.STRESS_CHAT); }
+  else if (r === 'cold') { sayLine(TX.chatBtns[1].replace(/^\S+ /, ''), 'me'); sayLine(TX.chatCold, 'react'); hear(TX.chatCold); m.chatLeft -= 2; addStress(CONFIG.STRESS_CHAT_COLD); }
+  else {
+    sayLine(TX.chatSteer, 'me');
+    if (Math.random() < 0.5) m.chatLeft = 0;
+    else { sayLine(TX.chatSteerFail, 'react'); hear(TX.chatSteerFail); addStress(CONFIG.STRESS_CHAT); }
+  }
+  if (m.chatLeft > 0) { sayLine(pick(CHAT_LINES)); return; }
+  if (m.noOrder) {
+    // 用はなかった
+    sayLine(TX.chatNoOrder); hear(TX.chatNoOrder);
+    $('chatBox').classList.add('hidden');
+    $('orderGuide').textContent = '…呼ばれた意味とは'; m.closeT = 1.6;
+    return;
+  }
+  m.phase = 'order';
+  $('chatBox').classList.add('hidden'); $('handy').classList.remove('hidden');
+  $('orderGuide').textContent = TX.listen;
+  sayLine(TX.chatGo); m.nextT = 0.8;
+}
+/* 雑談だけで終わった客は、元の状態に戻ってまた呼んでくる */
+function endChatNoOrder() {
+  const g = S.modal.g;
+  if (Object.keys(g.items).length) { g.state = 'eating'; g.t = g.t0 = rand(6, 10); }
+  else { g.state = 'seated'; g.t = g.t0 = rand(4, 8); }
+  closeModal();
+}
+
+/* ハンディのタブ・品キー・数量キーを描く（イラストなし、文字だけ） */
+function renderHandy() {
+  const m = S.modal;
+  $('tabs').innerHTML = [['drink', 'ドリンク'], ['food', 'フード']]
+    .map(([k, l]) => `<button class="tab ${m.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}</button>`).join('');
+  $('keys').innerHTML = MENU.filter(it => it.cat === m.tab)
+    .map(it => `<button class="hk item" data-act="add" data-id="${it.id}"><b>${it.name}</b><small>${yen(it.price)}</small></button>`).join('');
+  $('qtyKeys').innerHTML = [1, 2, 3, 4, 5]
+    .map(n => `<button class="hk q ${m.qty === n ? 'on' : ''}" data-act="qty" data-q="${n}">${n}</button>`).join('');
+  renderTicket();
+}
+
+/* セリフを1行追加 */
+function sayLine(text, cls = '') {
+  const m = S.modal, T = TYPES[m.g.type];
+  const el = document.createElement('div');
+  el.className = 'line ' + cls; el.textContent = text;
+  if (m.kind === 'order' && T.hide && !cls) el.dataset.hide = S.elapsed + CONFIG.FAST_TALK_HIDE_AFTER;
+  const box = $('lines'); box.appendChild(el); box.scrollTop = box.scrollHeight;
+  if (!cls) SFX.voice(VOICE_PITCH[m.g.type] * rand(0.9, 1.1));
+}
+
+function renderTicket() {
+  const m = S.modal, el = $('ticketList');
+  const ids = Object.keys(m.ticket).filter(k => m.ticket[k] > 0);
+  // 液晶の伝票表示。カーソル（▶）の行が「取消」の対象。行をタップするとカーソルが移る。何もしなければ最後に打った行
+  const cur = cursorId(m, ids);
+  el.innerHTML = (m.err ? `<div class="lcd-err">${m.err}</div>` : '')
+    + (ids.length ? ids.map(id => `<div class="lcd-row ${id === cur ? 'on' : ''}" data-act="sel" data-id="${id}"><span>${id === cur ? '▶' : '　'}${MB[id].name}</span><span>×${m.ticket[id]}</span></div>`).join('')
+    : m.err ? '' : '<div class="lcd-ph">数量 → 品の順に押す。間違えたら行をタップ → 取消</div>');
+  const n = ids.reduce((s, id) => s + m.ticket[id], 0);
+  $('lcdCount').textContent = n ? `${ids.length}品 計${n}点` : '';
+  $('cancelBtn').disabled = !ids.length;
+  const row = el.querySelector('.lcd-row.on'); if (row) row.scrollIntoView({ block: 'nearest' });
+}
+const cursorId = (m, ids) => (m.sel && ids.includes(m.sel) ? m.sel : ids[ids.length - 1]);
+/* 取消キー：カーソルの行を伝票から消す（実機の「取消」「訂正」キーと同じ動き） */
+function cancelLine() {
+  const m = S.modal, ids = Object.keys(m.ticket).filter(k => m.ticket[k] > 0);
+  const id = cursorId(m, ids);
+  if (!id) return;
+  delete m.ticket[id]; m.sel = null; m.err = ''; m.qty = 1;
+  S.cancels++;
+  SFX.cancel(); renderHandy();
+}
+
+const sameOrder = (a, b) => {
+  const ka = Object.keys(a).filter(k => a[k] > 0), kb = Object.keys(b).filter(k => b[k] > 0);
+  return ka.length === kb.length && ka.every(k => a[k] === b[k]);
+};
+
+function submitOrder() {
+  const m = S.modal, g = m.g, T = TYPES[g.type];
+  if (!m.done) return;
+  if (!sameOrder(m.ticket, m.req)) {
+    S.missOrder++;
+    addStress(CONFIG.STRESS_ORDER_MISS);
+    sayLine(T.orderMiss, 'react'); if (T.rude) hear(T.orderMiss);
+    // 伝票は残す。違う行を「取消」で消して打ち直してから、もう一度送信
+    m.qty = 1; m.sel = null; m.err = '内容が違います。取消で直して再送信';
+    renderHandy();
+    SFX.error(); shakeSheet();
+    return;
+  }
+  for (const [id, q] of Object.entries(m.req)) g.items[id] = (g.items[id] || 0) + q;
+  g.state = 'cooking'; g.t = g.t0 = randR(CONFIG.COOK_TIME); g.bubble = '';
+  const tblEl = tableEls[g.table].root;
+  closeModal();
+  SFX.ok();
+  addStress(-(CONFIG.RELIEF_TASK_DONE + T.thanksOrder));
+  if (T.thanksOrder) fxFloat('ありがとうございます！', tblEl, 'talk');
+}
+
+function askAgain() {
+  const m = S.modal, T = TYPES[m.g.type];
+  S.askAgain++;
+  if (T.rude) { addStress(CONFIG.STRESS_ASK_AGAIN_RUDE); sayLine('さっき言ったろ！', 'react'); hear('さっき言ったろ！'); SFX.nag(); }
+  else { addStress(CONFIG.STRESS_ASK_AGAIN); sayLine(T.hide ? 'だからー！' : 'あ、はい…', 'react'); }
+  document.querySelectorAll('#lines .line[data-hide]').forEach(el => { el.dataset.hide = S.elapsed + CONFIG.ASK_AGAIN_SHOW; });
+}
+
+/* ============================================================
+   ■ 会計シート
+   ============================================================ */
+function openPay(g) {
+  g.state = 'paying'; g.pay.chosen = false;
+  S.modal = { kind: 'pay', g, step: 'method', tray: [], procT: 0, procText: '', after: '', lines: [] };
+  if (g.splits) S.modal.lines.push({ t: g.splitIdx === 0 ? '別々でお願いしまーす！' : `次、${g.splitIdx + 1}人目でーす` });
+  showSheet(); renderPay(); SFX.tap();
+}
+
+/* 支払い方法ごとの手順（画面上部に表示） */
+function paySteps(p) {
+  if (!p.chosen) return ['支払い方法', '…'];
+  return { cash: ['支払い方法', 'お釣り'], credit: ['支払い方法', '支払い回数', 'カード決済'],
+    emoney: ['支払い方法', 'ブランド選択', 'タッチ'], qr: ['支払い方法', p.mpm ? '金額確認' : '読み取り'] }[p.method];
+}
+function payStepIndex(m) {
+  const p = m.g.pay;
+  if (m.step === 'method') return 0;
+  if (m.step === 'proc' && p.method === 'credit') return 2;
+  if (m.step === 'proc' && p.method === 'emoney') return 2;
+  return 1;
+}
+
+function renderPay() {
+  const m = S.modal, g = m.g, p = g.pay, T = TYPES[g.type];
+  const total = payAmount(g);   // 割り勘なら今の人の分
+  const itemsStr = g.splits
+    ? `割り勘 ${g.splitIdx + 1}／${g.splits.length}人目（合計 ${yen(groupTotal(g))}）`
+    : Object.entries(g.items).map(([id, q]) => `${MB[id].name}×${q}`).join('　');
+  const face = headHTML(g.looks[g.splitIdx % g.looks.length]);
+  // 手順の表示
+  const si = payStepIndex(m);
+  const steps = `<div class="steps">${paySteps(p).map((s, i) =>
+      `<span class="st ${i === si ? 'on' : i < si ? 'done' : ''}">${'①②③'[i]} ${s}</span>`).join('▶')}</div>`;
+  const guide = {
+    method: 'お客さんの言った支払い方法をタップ',
+    install: '支払い回数を選ぶ',
+    brand: `「${p.phrase}」はどのブランド？`,
+    scan: 'お客さんのスマホのバーコードを読み取る',
+    qrcheck: 'お客さんのスマホの金額が、ご請求額と同じか確認',
+    cash: 'お釣りと同じ額になるように、お札・硬貨をタップ',
+  }[m.step] || '';
+  let area = '';
+  if (m.step === 'method') {
+    area = `<div class="pay-methods">
+      <button class="btn" data-act="method" data-m="cash"><span>💴</span>現金</button>
+      <button class="btn" data-act="method" data-m="credit"><span>💳</span>クレジット</button>
+      <button class="btn" data-act="method" data-m="emoney"><span>📶</span>電子マネー</button>
+      <button class="btn" data-act="method" data-m="qr"><span>📱</span>QRコード決済</button></div>`;
+  } else if (m.step === 'install') {
+    area = `<div class="brands three">${['一括', '2回', 'リボ'].map(i => `<button class="btn" data-act="inst" data-i="${i}">${i}</button>`).join('')}</div>`;
+  } else if (m.step === 'brand') {
+    area = `<div class="brand-h">電子マネーのブランド</div>
+      <div class="brands three">${Object.keys(EMONEY).map(b => `<button class="btn" data-act="brand" data-b="${b}">${b}</button>`).join('')}</div>`;
+  } else if (m.step === 'scan') {
+    area = `<button class="btn blue big" data-act="scan">📷 バーコードを読み取る</button>`;
+  } else if (m.step === 'qrcheck') {
+    area = `<div class="phone"><div class="phone-app">${p.brand}</div><div class="phone-k">支払い金額</div>
+        <div class="phone-v">${yen(p.phoneAmount)}</div><div class="phone-k">${TX.qrShop}</div></div>
+      <div class="brands"><button class="btn" data-act="qrcheck" data-ok="0">❌ 金額が違う</button>
+        <button class="btn primary" data-act="qrcheck" data-ok="1">✅ 金額OK</button></div>`;
+  } else if (m.step === 'proc') {
+    area = `<div class="proc">${m.procText}</div>`;
+  } else if (m.step === 'cash') {
+    const sum = m.tray.reduce((a, b) => a + b, 0);
+    const chip = (v, i) => `<button class="chip ${v >= 1000 ? 'bill' : 'coin'} m${v}" data-act="trayrm" data-i="${i}">${v.toLocaleString()}</button>`;
+    const mb = v => `<button class="money ${v >= 1000 ? 'bill' : 'coin'} m${v}" data-act="coin" data-v="${v}">${v.toLocaleString()}<small>円</small></button>`;
+    const sumCls = sum === p.change ? ' ok' : sum > p.change ? ' over' : '';
+    area = `
+      <div class="calc">
+        <div><div class="k">ご請求</div><div class="v">${yen(total)}</div></div>
+        <div><div class="k">お預かり</div><div class="v">${yen(p.paid)}</div></div>
+        <div class="chg"><div class="k">お釣り</div><div class="v">${CONFIG.SHOW_CHANGE_AMOUNT ? yen(p.change) : '？'}</div></div>
+      </div>
+      <div class="tray">${m.tray.length ? m.tray.map(chip).join('') : '<span class="ph">ここにお釣りが並ぶ（並んだお金を押すと戻す）</span>'}</div>
+      ${CONFIG.SHOW_TRAY_SUM ? `<div class="traysum${sumCls}">トレー <b>${yen(sum)}</b>${CONFIG.SHOW_CHANGE_AMOUNT ? ` ／ ${yen(p.change)}` : ''}</div>` : ''}
+      <div class="bills">${DENOMS.filter(v => v >= 1000).map(mb).join('')}</div>
+      <div class="coins">${DENOMS.filter(v => v < 1000).map(mb).join('')}</div>
+      <div class="sh-foot"><button class="btn" data-act="trayclear">やり直す</button>
+      <button class="btn primary" data-act="give">${p.change === 0 ? 'お釣りなしで確定 ▶' : 'お釣りを渡す ▶'}</button></div>`;
+  }
+  $('sheet').innerHTML = `
+    <div class="sh-head">
+      <div class="sh-title">🧾 お会計</div>
+      ${m.step === 'proc' ? '' : '<button class="btn small" data-act="later">あとで</button>'}
+    </div>
+    <div class="sh-alert" id="shAlert"></div>
+    ${steps}
+    ${m.step === 'cash' ? '' : `<div class="total-box"><div class="lbl">ご請求額</div><div class="total">${yen(total)}</div><div class="items">${itemsStr}</div></div>`}
+    <div class="ask"><div class="speaker">${face}</div><div class="say"><small>${g.splits ? `${g.splitIdx + 1}人目のお客さん` : 'お客さん'}</small>「${p.phrase}」</div></div>
+    <div class="lines" id="lines">${m.lines.map(l => `<div class="line ${l.c || ''}">${l.t}</div>`).join('')}</div>
+    ${guide ? `<div class="guide">👉 ${guide}</div>` : ''}
+    ${area}`;
+  $('sheet').classList.add('pay');
+  const box = $('lines'); box.scrollTop = box.scrollHeight;
+  renderAlert();
+}
+
+function payMiss(reaction) {
+  const m = S.modal, T = TYPES[m.g.type];
+  S.missPayType++;
+  addStress(CONFIG.STRESS_PAYTYPE_MISS);
+  const t = reaction || (T.rude ? 'は？聞いてた？' : `いや、「${m.g.pay.phrase}」って言いましたけど…`);
+  m.lines.push({ t, c: 'react' }); if (T.rude) hear(t);
+  SFX.error(); renderPay(); shakeSheet();
+}
+
+/* ① 支払い方法を選ぶ */
+function chooseMethod(mm) {
+  const m = S.modal, p = m.g.pay;
+  if (mm !== p.method) return payMiss();
+  p.chosen = true;
+  if (mm === 'cash') { m.step = 'cash'; m.tray = []; }
+  else if (mm === 'credit') m.step = 'install';
+  else if (mm === 'emoney') m.step = 'brand';
+  else m.step = p.mpm ? 'qrcheck' : 'scan';
+  SFX.tap(); renderPay();
+}
+
+/* 処理待ち（端末の通信・お客様の操作待ち）を挟む */
+function startProc(sec, text, after) {
+  const m = S.modal;
+  m.step = 'proc'; m.procT = sec; m.procText = text; m.after = after;
+  SFX.beep(); renderPay();
+}
+function afterProc() {
+  const m = S.modal, g = m.g, p = g.pay;
+  if (m.after === 'complete') return completePay();
+  if (m.after === 'qrcheck') { m.step = 'qrcheck'; return renderPay(); }
+  if (m.after === 'emoney') {
+    // チャージ式は残高不足が起きる → 現金に切り替えてやり直し
+    if (p.prepaid && !g.shortDone && Math.random() < tr('BALANCE_SHORT_CHANCE')) {
+      g.shortDone = true;
+      g.pay = cashPayment(payAmount(g), g);
+      if (g.splits) g.splits[g.splitIdx].pay = g.pay;
+      m.lines.push({ t: 'ピピッ…残高不足です', c: 'me' });
+      m.lines.push({ t: `あれ、足りない…じゃあ${g.pay.phrase}` });
+      m.step = 'method'; addStress(CONFIG.STRESS_BALANCE_SHORT); SFX.error(); return renderPay();
+    }
+    return completePay();
+  }
+}
+
+/* クレジット：② 支払い回数 → ③ 端末で決済（タッチ or 差し込み＋暗証番号）。控えは自動で渡す */
+function chooseInstall(i) {
+  const m = S.modal, p = m.g.pay;
+  if (i !== p.inst) return payMiss();
+  if (p.pin) startProc(CONFIG.CREDIT_PIN_TIME, '💳 カード差し込み… お客様が暗証番号を入力中…', 'complete');
+  else startProc(CONFIG.CREDIT_TOUCH_TIME, '💳 タッチ決済… ピッ', 'complete');
+}
+
+/* 電子マネー：② ブランド選択 → ③ お客様がかざす */
+function chooseBrand(b) {
+  if (b !== S.modal.g.pay.brand) return payMiss();
+  startProc(CONFIG.EMONEY_TOUCH_TIME, `📶 ${b}… タッチしてください… ピピッ`, 'emoney');
+}
+
+/* QR（お客様が店のQRを読む方式）：スマホに出た金額が合っているか目で確認 */
+function checkQrAmount(saysOk) {
+  const m = S.modal, p = m.g.pay, total = payAmount(m.g);
+  const correct = p.phoneAmount === total;
+  if (saysOk && correct) return completePay();
+  if (!saysOk && !correct) {
+    m.lines.push({ t: 'あっ、すみません…入れ直します' });
+    p.phoneAmount = total;
+    return startProc(CONFIG.QR_REENTER_TIME, '📱 お客様が金額を入れ直し中…', 'qrcheck');
+  }
+  if (saysOk && !correct) {
+    // 打ち間違いを見逃した → 差額の精算でひと手間（ミス扱い）
+    p.phoneAmount = total;
+    payMiss('あ、金額まちがえてた…差額どうします？');
+    return;
+  }
+  payMiss(TYPES[m.g.type].rude ? 'は？合ってるだろ' : 'え、合ってますけど…？');
+}
+
+function giveChange() {
+  const m = S.modal, g = m.g, T = TYPES[g.type];
+  const sum = m.tray.reduce((a, b) => a + b, 0);
+  if (sum === g.pay.change) { completePay(); return; }
+  S.missChange++;
+  addStress(CONFIG.STRESS_CHANGE_MISS);
+  const t = sum < g.pay.change ? (T.rude ? '足りねーぞ' : 'あれ、お釣り足りないですよ？') : (T.rude ? '多いけど？…まぁいいや' : 'あの、多いですよ？');
+  m.lines.push({ t, c: 'react' }); if (T.rude) hear(t);
+  SFX.error(); renderPay(); shakeSheet();
+}
+
+function completePay() {
+  const m = S.modal, g = m.g, T = TYPES[g.type];
+  const amount = payAmount(g);
+  S.sales += amount;
+  SFX.cash();
+  fxFloat('+' + yen(amount), $('sales'), 'money');
+  // 割り勘：まだ払っていない人がいれば、次の人の会計へ（レジは空かない）
+  if (g.splits && g.splitIdx < g.splits.length - 1) {
+    g.splitIdx++; g.pay = g.splits[g.splitIdx].pay; g.pay.chosen = false; g.shortDone = false;
+    m.step = 'method'; m.tray = [];
+    m.lines = [{ t: `次、${g.splitIdx + 1}人目でーす` }];
+    renderPay();
+    return;
+  }
+  S.served++;
+  S.register = S.register.filter(x => x !== g);
+  closeModal();
+  fxFloat(T.payDone, $('register'), 'talk');
+  addStress(-(CONFIG.RELIEF_TASK_DONE + T.thanksPay));
+}
+
+/* ============================================================
+   ■ シート共通
+   ============================================================ */
+// 注文・会計に行くと片付けは中断（進み具合は残る）
+function showSheet() { S.cleaning = -1; $('sheet').classList.remove('hidden'); $('game').classList.add('covered'); renderAlert(); }
+function closeModal() {
+  S.modal = null;
+  const sh = $('sheet'); sh.classList.add('hidden'); sh.classList.remove('pay'); sh.innerHTML = '';
+  $('game').classList.remove('covered');
+}
+function laterModal() {
+  const m = S.modal; if (!m) return;
+  if (m.kind === 'order') { m.g.state = 'calling'; m.g.bubble = TYPES[m.g.type].rude ? 'は？後回し？' : 'え…？'; }
+  else { m.g.state = 'register'; }
+  closeModal(); SFX.tap();
+}
+function shakeSheet() { const sh = $('sheet'); sh.classList.remove('shakeit'); void sh.offsetWidth; sh.classList.add('shakeit'); }
+
+/* シート上部に「他の待ち状況」を出して圧を伝える */
+function renderAlert() {
+  const el = $('shAlert'); if (!el) return;
+  const c = S.tables.filter(t => t.g && t.g.state === 'calling').length;
+  const r = S.register.filter(g => g.state === 'register').length;
+  const e = S.entrance.length;
+  setText(el, TX.alert(c, r, e));
+  setCls(el, 'sh-alert' + (c + r + e > 0 ? ' bad' : ''));
+}
+
+function updateModal(dt) {
+  const m = S.modal; if (!m) return;
+  if (m.kind === 'order') {
+    const T = TYPES[m.g.type];
+    if (m.phase === 'chat') { if (m.closeT > 0 && (m.closeT -= dt) <= 0) endChatNoOrder(); return; }
+    if (!m.done && (m.nextT -= dt) <= 0) {
+      sayLine(m.lines[m.shown++]);
+      addStress(T.lineStress, false);
+      if (m.shown >= m.lines.length) {
+        m.done = true; $('submitBtn').disabled = false;
+        const gd = $('orderGuide');
+        gd.textContent = m.hintText ? '🤔 「同じの」って…何だっけ？' : TX.send;
+        gd.className = 'order-guide';
+        if (m.hintText) m.hintAt = S.elapsed + CONFIG.SAME_HINT_DELAY;
+      }
+      else m.nextT = T.lineDelay * rand(0.8, 1.25);
+    }
+    // 「同じの」の品名が数秒後にわかる
+    if (m.hintAt && S.elapsed >= m.hintAt) {
+      m.hintAt = 0; sayLine(m.hintText, 'hint');
+      $('orderGuide').textContent = TX.send;
+    }
+    if (T.hide) document.querySelectorAll('#lines .line[data-hide]').forEach(el => el.classList.toggle('blur', S.elapsed > +el.dataset.hide));
+  } else if (m.kind === 'pay' && m.step === 'proc') {
+    if ((m.procT -= dt) <= 0) afterProc();
+  }
+}
+
+/* シート内のボタン操作（イベント委譲） */
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || !S || S.phase !== 'play' || !S.modal) return;
+  const m = S.modal, act = b.dataset.act;
+  switch (act) {
+    case 'later': laterModal(); break;
+    // --- ハンディ ---
+    case 'tab': m.tab = b.dataset.tab; SFX.tap(); renderHandy(); break;
+    case 'qty': m.qty = +b.dataset.q; SFX.tap(); renderHandy(); break;
+    case 'add': {
+      // 打った品を末尾に回して、カーソルがその行に来るようにする
+      const id = b.dataset.id, q = (m.ticket[id] || 0) + m.qty;
+      m.err = ''; m.sel = null; delete m.ticket[id]; m.ticket[id] = q; m.qty = 1; SFX.beep(); renderHandy(); break;
+    }
+    case 'sel': m.sel = b.dataset.id; SFX.tap(); renderTicket(); break;
+    case 'cancel': cancelLine(); break;
+    case 'ask': askAgain(); break;
+    case 'chat': chatReply(b.dataset.r); break;
+    case 'submit': submitOrder(); break;
+    // --- 会計 ---
+    case 'method': if (m.step === 'method') chooseMethod(b.dataset.m); break;
+    case 'inst': if (m.step === 'install') chooseInstall(b.dataset.i); break;
+    case 'brand': if (m.step === 'brand') chooseBrand(b.dataset.b); break;
+    case 'scan': if (m.step === 'scan') startProc(CONFIG.QR_SCAN_TIME, '📷 ピッ… 読み取り中…', 'complete'); break;
+    case 'qrcheck': if (m.step === 'qrcheck') checkQrAmount(b.dataset.ok === '1'); break;
+    case 'coin': if (m.tray.length < CONFIG.TRAY_MAX) { const v = +b.dataset.v; m.tray.push(v); v >= 1000 ? SFX.bill() : SFX.coin(); renderPay(); } break;
+    case 'trayrm': m.tray.splice(+b.dataset.i, 1); SFX.tap(); renderPay(); break;
+    case 'trayclear': m.tray = []; SFX.tap(); renderPay(); break;
+    case 'give': giveChange(); break;
+  }
+});
+
+/* ============================================================
+   ■ フロア描画
+   ============================================================ */
+/* 3Dの店内を組み立てる。縦長の画面は奥行きのある店、横長の画面は横に広い店にする */
+const SCENE = { portrait: true };
+function buildTables() {
+  const fl = $('floor'), world = $('world');
+  if (!fl.clientWidth) return;
+  const portrait = SCENE.portrait = fl.clientHeight > fl.clientWidth * 1.05;
+  const tilt = portrait ? 36 : 48, sin = Math.sin(tilt * Math.PI / 180);
+  world.style.setProperty('--tilt', tilt + 'deg');
+  world.style.setProperty('--pw', portrait ? '276px' : '232px');
+  world.style.setProperty('--k', portrait ? 1.15 : 1);             // スマホ（縦長）は札・吹き出しの文字を大きく
+  // 吹き出しの高さ：頭の立て札にかぶらない位置（座っている客用／立っている客用）
+  world.style.setProperty('--bz', Math.round(58 + 58 / sin) + 'px');
+  world.style.setProperty('--bz2', Math.round(86 + 58 / sin) + 'px');
+
+  // 奥の壁（提灯・お品書き・厨房）と入口の表示
+  $('wallBack').innerHTML = wallHTML();   // 店ごとの奥の壁
+  $('entMat').textContent = TX.mat; $('entKanban').innerHTML = TX.kanban; $('entName').textContent = TX.entrance;
+
+  // 卓
+  const wrap = $('tables'); wrap.innerHTML = ''; tableEls.length = 0;
+  for (let i = 0; i < CONFIG.TABLE_COUNT; i++) {
+    const root = document.createElement('div');
+    root.className = 'tbl empty';
+    root.innerHTML = `
+      <div class="pool"></div>
+      <div class="zab a"></div><div class="zab b"></div><div class="zab c"></div><div class="zab d"></div>
+      <div class="ppl"></div>
+      <div class="tbox"><div class="t-top"></div><div class="t-front"></div><div class="t-side l"></div><div class="t-side r"></div>
+      <div class="bb b-bubble" style="--y:-16px;--z:var(--bz)"><div class="bubble"></div></div>
+      <div class="bb b-desk" style="--y:72%;--z:42px"><div class="desk"></div></div></div>
+      <div class="bb b-secs" style="--y:62%;--z:42px"><div class="secs"></div></div>
+      <div class="bb b-gauge" style="--y:30%;--z:96px"><div class="cgauge"><b>🧹</b><span><i></i></span></div></div>
+      <div class="bb b-plate" style="--y:calc(100% + 26px)"><div class="plate"><b class="tnum">${TX.spot(i)}</b><span class="badge"></span><span class="status"></span></div></div>`;
+    root.addEventListener('click', () => onTableTap(i));
+    wrap.appendChild(root);
+    tableEls.push({ root, badge: root.querySelector('.badge'), bubble: root.querySelector('.bubble'), desk: root.querySelector('.desk'),
+      people: root.querySelector('.ppl'), secs: root.querySelector('.secs'), gfill: root.querySelector('.cgauge i'), plate: root.querySelector('.plate'), status: root.querySelector('.status') });
+  }
+
+  // 配置して画面に合わせる。縦長では、余った高さのぶん店を奥に伸ばして画面いっぱいに使う
+  let wd = portrait ? 1000 : 650;
+  placeScene(wd);
+  let used = fitScene();
+  for (let n = 0; portrait && n < 3 && used < 0.96 && wd < 1400; n++) {
+    wd = Math.min(1400, Math.round(wd * (1 + (1 / used - 1) * 1.2)));
+    placeScene(wd); used = fitScene();
+  }
+}
+
+/* 奥行き wd の店に、卓・入口・レジを並べる */
+function placeScene(wd) {
+  const portrait = SCENE.portrait, ww = portrait ? 580 : 1060, world = $('world');
+  world.style.setProperty('--ww', ww + 'px');
+  world.style.setProperty('--wd', wd + 'px');
+  const n = CONFIG.TABLE_COUNT, rows = Math.ceil(n / 2);
+  tableEls.forEach((E, i) => {
+    const r = Math.floor(i / 2);
+    // 縦長：2列に並べる ／ 横長：横一列に並べる
+    E.root.style.left = (portrait ? ww * (i % 2 ? 0.74 : 0.26) : ww * (0.14 + (n > 1 ? i / (n - 1) : 0.5) * 0.72)) + 'px';
+    E.root.style.top = (portrait ? wd * (0.22 + (rows > 1 ? r / (rows - 1) : 0) * 0.345) : wd * 0.33) + 'px';
+    // 縦長では吹き出しが画面の外に出ないよう、内側に寄せる
+    E.bubble.parentNode.style.setProperty('--x', portrait ? (i % 2 ? '30%' : '70%') : '50%');
+  });
+  // 入口（手前左）とレジ（手前右）
+  $('entrance').style.left = (ww * (portrait ? 0.26 : 0.24)) + 'px'; $('entrance').style.top = (wd * (portrait ? 0.86 : 0.85)) + 'px';
+  $('register').style.left = (ww * (portrait ? 0.69 : 0.76)) + 'px'; $('register').style.top = (wd * (portrait ? 0.89 : 0.88)) + 'px';
+}
+
+/* 店内全体が画面に収まるように拡大率と位置を決める。戻り値は「高さを何割使えたか」 */
+function fitScene() {
+  const fl = $('floor'), scene = $('scene');
+  if (!fl.clientWidth) return 1;
+  scene.style.setProperty('--sc', 1); scene.style.left = '50%'; scene.style.top = '50%';
+  const C = fl.getBoundingClientRect();
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const el of [$('world'), $('wallBack')]) {
+    const r = el.getBoundingClientRect();
+    x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+  }
+  y1 += 40;                                           // 手前の札のぶん
+  // 手前の両端（壁ぎわ）は見切れてよいので、横は少し大きめに合わせる
+  const sc = Math.min(C.width / ((x1 - x0) * (SCENE.portrait ? 0.86 : 0.92)), C.height / (y1 - y0));
+  const cx = (x0 + x1) / 2 - (C.left + C.width / 2), cy = (y0 + y1) / 2 - (C.top + C.height / 2);
+  scene.style.setProperty('--sc', sc.toFixed(4));
+  scene.style.left = `calc(50% - ${(cx * sc).toFixed(1)}px)`;
+  scene.style.top = `calc(50% - ${(cy * sc).toFixed(1)}px)`;
+  return (y1 - y0) * sc / C.height;
+}
+
+/* 客の簡易3D：箱の体＋絵文字の頭。服の色は組と席で決まる。
+   list=[{face,color}] を幅 width の中に等間隔で並べる。stand=true は立ち姿（入口・レジの列） */
+const SHIRTS = ['#3b6ea8', '#a8433b', '#3f8a5a', '#8a6a2f', '#6b4aa0', '#2f8a8a', '#a05a8a', '#55606e', '#c07a2a', '#4a4a7a'];
+const shirt = (g, i) => SHIRTS[(g.id * 3 + i * 7) % SHIRTS.length];
+function figuresHTML(list, width, stand, extra, y) {
+  let h = '';
+  list.forEach((p, i) => {
+    const x = Math.round(width * (i + 1) / (list.length + 1));
+    h += `<div class="p3${stand ? ' stand' : ''}" style="left:${x}px;${stand ? `top:${y}px;` : ''}--c:${p.color}">
+      <i class="psh"></i><i class="pf"></i><i class="ps l"></i><i class="ps r"></i><i class="pt"></i>
+      <div class="bb ph" style="--y:100%;--z:calc(var(--h) - 3px)">${headHTML(p.look)}</div></div>`;
+  });
+  if (extra > 0) h += `<div class="bb" style="--x:${width - 6}px;--y:${stand ? y : -30}px;--z:${stand ? 96 : 70}px"><span class="more">+${extra}</span></div>`;
+  return h;
+}
+/* 1組を卓に座らせる（最大4人まで描いて、残りは「+2」） */
+function peopleHTML(g) {
+  const n = Math.min(g.looks.length, 4);
+  return figuresHTML(g.looks.slice(0, n).map((L, i) => ({ look: L, color: shirt(g, i) })), 200, false, g.size - n);
+}
+/* 列に並ぶ組は、先頭の1人だけ立たせる */
+function queueHTML(groups, width, y) {
+  const n = Math.min(groups.length, 4);
+  return figuresHTML(groups.slice(0, n).map(g => ({ look: g.looks[0], color: shirt(g, 0) })), width, true, groups.length - n, y);
+}
+function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+function onTableTap(i) {
+  if (!S || S.phase !== 'play' || S.modal) return;
+  const tbl = S.tables[i], g = tbl.g;
+  if (g && g.state === 'calling') openOrder(g);
+  else if (!g && tbl.need) startClean(i);
+}
+$('entrance').addEventListener('click', () => {
+  if (!S || S.phase !== 'play' || S.modal) return;
+  seatFront();
+});
+$('register').addEventListener('click', () => {
+  if (!S || S.phase !== 'play' || S.modal) return;
+  const g = S.register.find(x => x.state === 'register');
+  if (g) openPay(g);
+});
+
+const heat = w => (w > 20 ? ' fire' : w > 10 ? ' hot' : '');
+
+function render() {
+  // --- HUD ---
+  const t = Math.ceil(S.timeLeft);
+  const ot = Math.floor(S.overtimeT);
+  setText($('timer'), S.overtime ? `🌙 残業 ${Math.floor(ot / 60)}:${String(ot % 60).padStart(2, '0')}` : `⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`);
+  setCls($('timer'), 'pill' + ((t <= 10 || S.overtime) && S.phase === 'play' ? ' urgent' : ''));
+  setText($('sales'), '💴 ' + yen(S.sales));
+  const st = S.stress;
+  $('gfill').style.width = st + '%';
+  $('gfill').style.background = `hsl(${130 - st * 1.3},85%,50%)`;
+  setText($('gtext'), `ストレス ${Math.floor(st)}%`);
+  setText($('face'), st < 20 ? '😊' : st < 40 ? '🙂' : st < 60 ? '😐' : st < 75 ? '😣' : st < 90 ? '😠' : '🤬');
+  setCls($('stressRow'), 'stress' + (st >= 80 ? ' danger' : ''));
+  $('vignette').style.setProperty('--va', Math.max(0, (st - 40) / 60 * 0.65).toFixed(2));
+
+  // --- テーブル ---
+  const secsHTML = w => `${Math.floor(w)}<small>秒</small>`;
+  S.tables.forEach((tbl, i) => {
+    const E = tableEls[i], g = tbl.g;
+    // 卓の状態ごとに、客・机の上・状態ラベル・待ち秒数を決める
+    let cls = 'tbl', people = '', desk = '', status = '', stCls = '', badge = '', bubble = '', secs = '';
+    if (!g) {
+      if (tbl.need) {
+        // 汚れたままの卓。タップで片付け、ゲージが満タンで完了
+        const active = S.cleaning === i;
+        cls += ' dirty' + (active ? ' cleaning' : '');
+        desk = tbl.glass ? TX.dirtyBad : TX.dirty;
+        status = active ? '片付け中' : tbl.glass ? TX.dirtyBadLabel : TX.dirtyLabel;
+        stCls = active ? 'st-clean' : 'st-dirty';
+      }
+      else { cls += ' empty'; status = '空席'; stCls = 'st-empty'; }
+    } else {
+      const T = TYPES[g.type];
+      people = peopleHTML(g);
+      // 客の性格（ていねい・横柄など）は表示しない。顔とセリフで伝える
+      if (g.state === 'seated') { desk = TX.deskSeated; status = TX.labels.seated; stCls = 'st-seat'; }
+      else if (g.state === 'calling') {
+        cls += ' calling' + heat(g.waitT) + (T.rude ? ' rude' : '');
+        bubble = '🔔 ' + g.bubble;
+        secs = secsHTML(g.waitT);                       // 待ち秒数は卓の上に大きく出す
+        status = 'タップ'; stCls = 'st-call';
+      }
+      else if (g.state === 'ordering') { cls += ' ordering'; desk = TX.deskOrdering; status = TX.labels.ordering; stCls = 'st-order'; }
+      else if (g.state === 'cooking') { desk = TX.deskBusy; status = TX.labels.cooking; stCls = 'st-cook'; }
+      else if (g.state === 'eating') {
+        desk = Object.keys(g.items).map(id => MB[id].emoji).join('');
+        status = TX.labels.eating; stCls = 'st-eat';
+      }
+    }
+    setCls(E.root, cls); setHTML(E.people, people); setHTML(E.secs, secs);
+    const gw = tbl.need ? Math.min(100, Math.floor(tbl.prog / tbl.need * 100)) + '%' : '0%';
+    if (E.gfill._w !== gw) { E.gfill._w = gw; E.gfill.style.width = gw; }   // 片付けの進み具合
+    setText(E.desk, desk); setText(E.status, status); setCls(E.plate, 'plate ' + stCls);
+    setText(E.badge, badge); setText(E.bubble, bubble);
+  });
+
+  // --- 入口（並んでいる組の先頭の人だけ立たせる） ---
+  const en = S.entrance.length;
+  setHTML($('entQ'), queueHTML(S.entrance, 230, 46));
+  // 空席があれば「タップで案内」。放置している秒数と、客の文句を出す
+  const ef = S.entrance[0], seatable = !!(ef && emptyTable()), canSeat = !!(ef && freeTable());
+  setText($('entCount'), en ? `${en}組` : '');
+  setText($('entSub'), canSeat ? 'タップ' : seatable ? '片付け待ち' : en ? (en >= 3 ? '行列！満席' : '満席待ち') : '待ちなし');
+  setCls($('entPlate'), 'plate' + (canSeat ? ' st-call' : seatable ? ' st-dirty' : en ? '' : ' st-empty'));
+  setCls($('entrance'), 'station' + (seatable ? ' calling' + heat(ef.ignoredT) + (TYPES[ef.type].rude ? ' rude' : '') : '') + (en >= 3 ? ' crowd' : ''));
+  setHTML($('entSecs'), seatable ? secsHTML(ef.ignoredT) : '');
+  setText($('entBubble'), seatable ? '🚪 ' + (ef.bubble || `${ef.size}名です`) : '');
+
+  // --- レジ ---
+  const front = S.register.find(g => g.state === 'register');
+  const paying = S.register.find(g => g.state === 'paying');
+  const rn = S.register.filter(g => g.state === 'register').length;
+  const rl = S.register.length;
+  setHTML($('regQ'), queueHTML(S.register, 190, -30));
+  setText($('regCount'), rn ? `${rn}組` : '');
+  setText($('regSub'), front && !paying ? 'タップ' : paying ? '会計中' : '誰もいない');
+  setHTML($('regSecs'), front && !paying ? secsHTML(front.waitT) : '');
+  setCls($('regPlate'), 'plate' + (front && !paying ? ' st-call' : rl ? '' : ' st-empty'));
+  setCls($('register'), 'station' + (front && !paying ? ' calling' + heat(front.waitT) + (TYPES[front.type].rude ? ' rude' : '') : ''));
+  setText($('regBubble'), front ? '🧾 ' + front.bubble : '');
+
+  if (S.modal) renderAlert();
+}
+
+/* ============================================================
+   ■ 演出（浮き文字・トースト・バナー）
+   ============================================================ */
+function fxFloat(text, el, cls) {
+  const fx = $('fx'), base = $('game').getBoundingClientRect(), r = el.getBoundingClientRect();
+  const d = document.createElement('div');
+  d.className = 'float ' + cls; d.textContent = text;
+  d.style.left = clamp(r.left + r.width / 2 - base.left, 60, base.width - 60) + 'px';
+  d.style.top = (r.top + r.height / 2 - base.top + rand(-8, 8)) + 'px';
+  fx.appendChild(d); setTimeout(() => d.remove(), 1150);
+}
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function showBanner(cls, html) { const b = $('banner'); b.className = cls; b.innerHTML = html; }
+function hideBanner() { $('banner').className = 'hidden'; }
+
+/* ============================================================
+   ■ 開始・終了
+   ============================================================ */
+function startGame(st) {
+  if (typeof st === 'number') curStage = st;   // もう一回 のときは同じステージ
+  applyStore(curStore);   // 選んだ店のデータに切り替える
+  SFX.init(); SFX.start();
+  S = newState();
+  clearWreck(); closeModal(); hideBanner(); $('pause').classList.add('hidden');
+  $('fx').innerHTML = '';
+  $('title').classList.add('hidden'); $('result').classList.add('hidden'); $('game').classList.remove('hidden');
+  buildTables();   // 画面の大きさを測るので、ゲーム画面を出してから組み立てる
+  updateHudHeight();
+}
+/* ============================================================
+   ■ ブチギレ演出 → 締めのひとこと → 結果
+   耐えた時間が長いほど暴れ方が大きくなり、段階ごとに毎回ちがう暴れ方が選ばれる
+   ============================================================ */
+const DEB_DISH = ['🍽️', '🍺', '🥢', '🍶', '🍢', '🥃', '🍋', '🫘'];
+const DEB_STAR = ['⭐', '💫', '✨', '👟', '👓'];
+const DEB_SHOP = ['🏮', '🪑', '🧱', '🍶', '🍽️', '🪵', '💥', '🍺', '🚪', '📋'];
+const DEB_SLIP = ['🧾', '📝', '🧾', '✏️', '🧾'];
+const DEB_FIRE = ['💥', '🔥', '💨', '🧱', '🏮', '🪑', '🍺', '🔥'];
+let WRECK = {
+  1: [
+    { name: 'お盆を床に叩きつけた', alias: 'お盆クラッシャー', aicon: '🍽️', cap: 'ガシャーン！！', say: 'やってられるか！！', weapon: '🍽️', deb: DEB_DISH },
+    { name: 'エプロンを投げ捨てた', alias: '即日退職の人', aicon: '🏃', cap: 'もう辞めてやる！！', say: '今日で辞めます！！', weapon: '', deb: DEB_DISH, apron: true },
+    { name: 'ジョッキを叩き割った', alias: 'ジョッキブレイカー', aicon: '🍺', cap: 'パリーーン！！', say: '生、中、一丁ぉ！！', weapon: '🍺', deb: ['🍺', '🍺', '💧', '✨'] },
+    { name: '伝票をぶちまけた', alias: '伝票テロリスト', aicon: '🧾', cap: '伝票、全部ぶちまけ！！', say: 'もう打てるかぁ！！', weapon: '📟', deb: DEB_SLIP },
+  ],
+  2: [
+    { name: 'ちゃぶ台返しした', alias: 'ちゃぶ台返しの達人', aicon: '🌀', cap: 'ちゃぶ台返し！！', say: 'どっせい！！', weapon: '', anim: 'flip' },
+    { name: '卓を大回転させた', alias: '卓回しの曲芸師', aicon: '🎪', cap: '卓、大回転！！', say: 'まわれぇぇ！！', weapon: '', anim: 'spin' },
+    { name: '卓を空手チョップで粉砕した', alias: '空手家バイト', aicon: '🥋', cap: '空手チョップで粉砕！！', say: 'チェストォ！！', weapon: '✋', anim: 'smash' },
+  ],
+  3: [
+    { name: '客を空の彼方へぶっとばした', alias: '客ぶっとばし職人', aicon: '💫', cap: '客、空の彼方へ！！', say: 'お帰りはあちら！！', weapon: '👊', anim: 'blast' },
+    { name: '客を場外ホームランした', alias: '場外ホームラン王', aicon: '⚾', cap: '場外ホームラン！！', say: 'かっとばせぇ！！', weapon: '🏏', anim: 'homerun' },
+    { name: '客をまとめて店の外へポイした', alias: '客ポイ捨て係', aicon: '🧹', cap: '全員まとめて外へポイ！！', say: '本日は閉店でーす！！', weapon: '🧹', anim: 'toss' },
+  ],
+  4: [
+    { name: '店ごと破壊した', alias: '地獄亭の破壊神', aicon: '😈', cap: '店ごとぶっ壊した！！', say: 'こんな店ぇぇ！！', weapon: '🔨', anim: 'collapse' },
+    { name: '店ごと大爆発させた', alias: '爆破解体のプロ', aicon: '🧨', cap: '店ごと大爆発！！', say: 'ぜんぶ吹っ飛べ！！', weapon: '🧨', anim: 'explode' },
+    { name: 'ブチギレ竜巻で店を吹き飛ばした', alias: '竜巻を呼ぶ店員', aicon: '🌪️', cap: 'ブチギレ竜巻！！', say: 'うおおおおお！！', weapon: '🌀', anim: 'tornado' },
+  ],
+};
+
+/* 締めのひとこと（大喜利）。配列の要素ごとに改行の候補になる */
+let ODAI = [
+  ['気遣いできる', '神客になろう'],
+  ['「お客様は神様です」', 'なら、', '店員さんも神様です'],
+  ['ベルは1回で', 'ちゃんと聞こえてます'],
+  ['「すみませーん」の連呼より、', '「お願いします」の1回'],
+  ['空いたジョッキを', '端に寄せる客は、', 'だいたい神'],
+  ['「ごちそうさま」の一言で、', '店員のHPは全回復します'],
+  ['割り勘は、', '最初に言ってくれれば神'],
+  ['店員さんは、', '注文が決まってから', '呼んでほしい'],
+  ['怒鳴っても、', '唐揚げは早く揚がりません'],
+  ['閉店時間は、', '店員さんの門限です'],
+  ['店員さんにも、', '帰りを待つ家族と推しがいます'],
+  ['「空いてんじゃん」の席は、', 'だいたい片付け中です'],
+  ['「同じの」は、', '品名で言ってくれると神'],
+  ['店員さんは、', 'あなたのお母さんではありません'],
+  ['今日もどこかで、', '店員さんが笑顔でこらえています'],
+  ['実際の店員さんは、', 'ここでもキレずに', '「少々お待ちください」と言っています'],
+  ['神対応を求めるなら、', 'まず神客から'],
+  ['「とりあえず生」は、', '人数を数えてから'],
+  ['店員を呼ぶ声が大きい客ほど、', '「ありがとう」の声は小さい'],
+  ['あなたの「ちょっと！」で、', '店員さんの寿命が3秒縮みます'],
+  ['「おすすめは？」と聞いたら、', 'せめて1品は頼もう'],
+  ['店員さんの笑顔は、', '無料ですが無限ではありません'],
+];
+const odaiHTML = o => o.map(s => `<span>${s}</span>`).join('');
+
+let wreckTimers = [];
+const wLater = (ms, f) => wreckTimers.push(setTimeout(f, ms));
+const WRECK_CLASSES = ['wreck', 'quake', 'hop', 'blast', 'homerun', 'toss', 'collapse', 'explode', 'tornado', 'hudfall'];
+function clearWreck() {
+  wreckTimers.forEach(clearTimeout); wreckTimers = [];
+  ['wreck', 'endcard'].forEach(id => { const w = $(id); if (w) w.remove(); });
+  $('game').classList.remove(...WRECK_CLASSES);
+  ['entrance', 'register'].forEach(id => $(id).classList.remove('flip'));
+}
+function rage() {
+  S.phase = 'rage'; S.rageAt = S.elapsed; S.stress = 100;
+  S.rageLv = S.overtime ? 4 : CONFIG.RAGE_LEVEL_AT.filter(t => S.elapsed >= t).length;
+  // 段階ごとに暴れ方を1つずつ選ぶ。結果には一番大きい暴れ方を出す
+  S.wreckPick = {};
+  for (let l = 1; l <= S.rageLv; l++) S.wreckPick[l] = pick(WRECK[l]);
+  S.wreckName = S.wreckPick[S.rageLv].name;
+  closeModal(); SFX.rage();
+  render();   // 閉じたシートの下の店内を最新にしてから壊す
+  playWreck(S.rageLv);
+}
+/* 破片を飛ばす（#wreck の上に絵文字を放り投げる） */
+function debris(W, x, y, n, set, power = 1) {
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('span');
+    const a = rand(-Math.PI * 0.95, -Math.PI * 0.05), sp = rand(110, 300) * power;
+    d.className = 'deb'; d.textContent = pick(set);
+    d.style.cssText = `left:${x}px;top:${y}px;--dx:${(Math.cos(a) * sp).toFixed(0)}px;--up:${(Math.sin(a) * sp).toFixed(0)}px;`
+      + `--dy:${rand(60, 240).toFixed(0)}px;--rot:${rand(-720, 720).toFixed(0)}deg;font-size:${rand(22, 40).toFixed(0)}px;animation-delay:${rand(0, 0.12).toFixed(2)}s`;
+    W.appendChild(d);
+  }
+}
+const STAFF_LOOK = { sk: '#f3c8a0', hr: '#1d1410', st: 'short', m: 'rage' };
+function playWreck(lv) {
+  const game = $('game'), base = game.getBoundingClientRect(), P = S.wreckPick;
+  const top = P[lv];
+  const W = document.createElement('div');
+  W.id = 'wreck'; W.className = 'lv' + lv;
+  W.innerHTML = `<div class="wk-flash"></div><div class="wk-boom"></div>
+    <div class="wk-cap" id="wkCap"></div>
+    <div class="staff" id="wkStaff"><div class="st-say" id="wkSay">やってられるか！！</div>
+      <div class="st-head">${headHTML(STAFF_LOOK)}<i class="hachi"></i></div>
+      <div class="st-body"><i class="arm l"></i><i class="arm r"></i><i class="apron">地獄亭</i><i class="weapon" id="wkWeapon"></i></div></div>`;
+  game.appendChild(W);
+  game.classList.add('wreck');
+  const cap = t => { const c = $('wkCap'); c.textContent = t; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); };
+  const say = t => { $('wkSay').textContent = t; };
+  const arm = w => { $('wkWeapon').textContent = w || ''; };
+  const pt = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - base.left, r.top + r.height / 2 - base.top]; };
+  const staffPt = () => pt(W.querySelector('.st-head'));
+  const quake = () => { game.classList.remove('quake'); void game.offsetWidth; game.classList.add('quake'); };
+  const seated = tableEls.filter((E, i) => S.tables[i].g);
+  const tableVars = (E, k = 1) => {
+    E.root.style.setProperty('--fx', (rand(-60, 60) * k).toFixed(0) + 'px');
+    E.root.style.setProperty('--fy', (rand(-30, 50) * k).toFixed(0) + 'px');
+    E.root.style.setProperty('--fr', rand(-40, 40).toFixed(0) + 'deg');
+  };
+  let t = 650;
+
+  // ---- Lv1：手元のものに当たる ----
+  const v1 = P[1];
+  wLater(200, () => { say(top.say); arm(v1.weapon); });
+  wLater(t, () => {
+    quake(); SFX.crash(); cap(v1.cap);
+    if (v1.apron) W.classList.add('apronOff');
+    debris(W, ...staffPt(), 8 + lv * 3, v1.deb);
+  });
+
+  // ---- Lv3：客をぶっとばす（卓の客も、入口とレジの列も） ----
+  if (lv >= 3) {
+    const v3 = P[3];
+    t += 1000;
+    wLater(t - 250, () => arm(v3.weapon));
+    wLater(t, () => {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      document.querySelectorAll('#world .ppl').forEach(p => {
+        const homer = v3.anim === 'homerun', toss = v3.anim === 'toss';
+        p.style.setProperty('--bx', (homer ? dir * rand(1300, 1700) : toss ? rand(-200, 200) : rand(-900, 900)).toFixed(0) + 'px');
+        p.style.setProperty('--by', (homer ? rand(-500, -200) : toss ? rand(-1700, -1400) : rand(-700, -200)).toFixed(0) + 'px');
+        p.style.setProperty('--br', rand(-900, 900).toFixed(0) + 'deg');
+      });
+      game.classList.add(v3.anim); quake(); cap(v3.cap);
+      v3.anim === 'homerun' ? SFX.homerun() : SFX.whoosh();
+      const cries = v3.anim === 'homerun' ? ['カキーン！', 'あ〜れ〜', 'ぎゃー！'] : v3.anim === 'toss' ? ['ぽいっ', 'えっ!?', 'なんで!?'] : ['ぎゃー！', 'うわぁ！', 'なんで!?', 'ひぃぃ'];
+      seated.forEach(E => { fxFloat(pick(cries), E.root, 'bad'); debris(W, ...pt(E.root), 4, DEB_STAR, 1.4); });
+      if (S.entrance.length) debris(W, ...pt($('entrance')), 4, DEB_STAR, 1.4);
+      if (S.register.length) debris(W, ...pt($('register')), 4, DEB_STAR, 1.4);
+    });
+  }
+
+  // ---- Lv2：卓に当たる ----
+  if (lv >= 2) {
+    const v2 = P[2];
+    t += lv >= 3 ? 1100 : 900;
+    wLater(t - 250, () => { if (lv === 2) arm(v2.weapon); });
+    wLater(t, () => { cap(v2.cap); if (lv === 2) { game.classList.add('hop'); seated.forEach(E => fxFloat('ひぃっ！', E.root, 'bad')); } });
+    tableEls.forEach((E, i) => wLater(t + i * 230, () => {
+      tableVars(E); E.root.classList.add(v2.anim); quake();
+      v2.anim === 'smash' ? SFX.boom() : SFX.crash();
+      debris(W, ...pt(E.root), 5 + lv, v2.anim === 'smash' ? ['🪵', '🪵', '💥', '🍽️'] : DEB_DISH, 1.1);
+    }));
+    t += CONFIG.TABLE_COUNT * 230;
+  }
+
+  // ---- Lv4：店ごと ----
+  if (lv >= 4) {
+    const v4 = P[4];
+    t += 900;
+    wLater(t - 250, () => arm(v4.weapon));
+    wLater(t, () => {
+      cap(v4.cap); SFX.boom();
+      if (v4.anim === 'tornado') {
+        game.classList.add('tornado', 'hudfall');
+        debris(W, base.width / 2, base.height * 0.45, 30, DEB_SHOP, 2.2);
+        return;
+      }
+      [['register', 140], ['entrance', -140]].forEach(([id, fx]) => {
+        const el = $(id);
+        el.style.setProperty('--fx', fx + 'px'); el.style.setProperty('--fy', '-120px'); el.style.setProperty('--fr', rand(-60, 60).toFixed(0) + 'deg');
+        el.classList.add('flip');
+      });
+      if (v4.anim === 'explode') {
+        tableEls.forEach(E => tableVars(E, 5));
+        game.classList.add('explode', 'collapse');
+        debris(W, base.width / 2, base.height * 0.5, 44, DEB_FIRE, 2.6);
+      } else {
+        game.classList.add('collapse');
+        debris(W, base.width / 2, base.height * 0.45, 34, DEB_SHOP, 2);
+      }
+    });
+    t += 900;
+    wLater(t, () => { SFX.crash(); quake(); debris(W, base.width / 2, base.height * 0.6, 14, v4.anim === 'explode' ? DEB_FIRE : DEB_SHOP, 1.6); });
+  }
+
+  // ひと暴れしたら、暗転して締めのひとことへ
+  wLater(t + 1400, () => showEndCard(false));
+}
+
+/* ---------- 締めのひとこと（大喜利）→ 結果へ ---------- */
+function showEndCard(cleared) {
+  if ($('endcard')) return;
+  wreckTimers.forEach(clearTimeout); wreckTimers = [];
+  S.odai = pick(ODAI);
+  const E = document.createElement('div');
+  E.id = 'endcard';
+  E.innerHTML = `
+    <div class="a">${cleared ? '本日もおつかれさまでした' : '※ゲームの中だけの話です'}</div>
+    <div class="b">${odaiHTML(S.odai)}</div>
+    <div class="c">店員さんは神様です。</div>
+    <div class="d">タップで結果へ ▶</div>`;
+  $('game').appendChild(E);
+  requestAnimationFrame(() => E.classList.add('show'));
+  E.addEventListener('click', () => showResult(cleared));
+  wLater(5200, () => showResult(cleared));
+}
+
+function closeShop() {
+  S.phase = 'closing';
+  closeModal(); SFX.close();
+  showBanner('close', `<div class="emo">🏮</div><div class="big">閉店でーす</div><div class="small">${S.tookOver ? `店長「あとはやっとくから、上がっていいよ」` : S.overtime ? `居座り客がやっと帰った（閉店後 ${Math.floor(S.overtimeT)}秒）` : 'おつかれさまでした'}</div>`);
+  // 閉店の幕のあと、締めのひとことへ
+  wLater(2000, () => { hideBanner(); showEndCard(true); });
+}
+
+/* 称号：スコアが届いている中で一番上のもの */
+const rankOf = score => CONFIG.RANKS.find(r => score >= r.min) || CONFIG.RANKS[CONFIG.RANKS.length - 1];
+/* 自己ベスト（ステージごと）。ブラウザに保存できない環境では記録なしで動く */
+const bestKey = st => `tenin-best-${STORE.key}-${st}`;
+function loadBest(st) { try { return JSON.parse(localStorage.getItem(bestKey(st)) || 'null'); } catch (e) { return null; } }
+function saveBest(st, v) { try { localStorage.setItem(bestKey(st), JSON.stringify(v)); } catch (e) {} }
+
+/* ---------- 称号コレクション（獲得した称号をブラウザに記録し、一覧で見られる） ---------- */
+// ハイスコア系：CONFIG.RANKS（スコアで決まる）／破壊神系：ブチギレの暴れ方ごとの異名（WRECK の alias）
+function allTitles() {
+  const score = CONFIG.RANKS.slice().reverse().map(r => ({ id: 'rank:' + r.name, cat: 'score', icon: r.icon, name: r.name, note: r.note,
+    hint: `スコア ${r.min.toLocaleString()}点以上` }));
+  const lvName = ['', 'Lv1 ひと暴れ', 'Lv2 卓に八つ当たり', 'Lv3 客をぶっとばす', 'Lv4 店ごと破壊'];
+  const wreck = [];
+  for (const lv of [1, 2, 3, 4]) for (const v of WRECK[lv]) wreck.push({ id: 'wreck:' + v.alias, cat: 'wreck', icon: v.aicon, name: v.alias,
+    note: `${v.name}`, hint: `${lvName[lv]}で、まだ見ぬ暴れ方を`, lv });
+  const total = CONFIG.TOTAL_RANKS.slice().reverse().map(r => ({ id: 'total:' + r.name, cat: 'total', icon: r.icon, name: r.name, note: r.note,
+    hint: `3ステージ合計 ${r.min.toLocaleString()}点以上` }));
+  return { score, total, wreck };
+}
+/* 3ステージの自己ベストの合計 */
+const bestTotal = () => CONFIG.STAGES.reduce((a, s, i) => { const b = loadBest(i); return a + (b ? b.score : 0); }, 0);
+const titleKey = () => `tenin-titles-${STORE.key}`;
+function loadTitles() { try { return JSON.parse(localStorage.getItem(titleKey()) || '{}') || {}; } catch (e) { return {}; } }
+function saveTitles(t) { try { localStorage.setItem(titleKey(), JSON.stringify(t)); } catch (e) {} }
+/* 今回のシフトで手に入れた称号を記録し、初めて手に入れたものを返す */
+function unlockTitles(score, cleared) {
+  const got = loadTitles(), fresh = [], A = allTitles();
+  const ids = CONFIG.RANKS.filter(r => score >= r.min).map(r => 'rank:' + r.name);   // その点数までの称号はすべて
+  if (!cleared && S.wreckPick) for (const v of Object.values(S.wreckPick)) ids.push('wreck:' + v.alias);   // 今回の暴れ方すべて
+  for (const id of ids) {
+    if (!got[id]) { got[id] = { n: 0 }; fresh.push([...A.score, ...A.wreck].find(t => t.id === id)); }
+    got[id].n++;
+  }
+  // 合計スコア系：3ステージの自己ベストの合計が届いたら獲得（回数は数えない）
+  for (const r of CONFIG.TOTAL_RANKS) {
+    const id = 'total:' + r.name;
+    if (bestTotal() >= r.min && !got[id]) { got[id] = { n: 1 }; fresh.push(A.total.find(t => t.id === id)); }
+  }
+  saveTitles(got);
+  return fresh.filter(Boolean);
+}
+/* 称号一覧の画面 */
+function renderTitleBook() {
+  const got = loadTitles(), A = allTitles();
+  const card = t => {
+    const g = got[t.id];
+    return g ? `<div class="tb-item on"><span class="tb-ic">${t.icon}</span><b>${t.name}</b><small>${t.note}</small>${t.cat === 'total' ? '' : `<em>×${g.n}</em>`}</div>`
+      : `<div class="tb-item"><span class="tb-ic">？</span><b>？？？</b><small>${t.hint}</small></div>`;
+  };
+  const sec = (title, list, cls) => {
+    const n = list.filter(t => got[t.id]).length;
+    return `<section class="tb-sec ${cls}"><h3>${title}<span>${n} / ${list.length}</span></h3><div class="tb-grid">${list.map(card).join('')}</div></section>`;
+  };
+  const total = [...A.score, ...A.total, ...A.wreck], have = total.filter(t => got[t.id]).length;
+  $('bookBody').innerHTML = `<div class="tb-total">集めた称号 <b>${have}</b> / ${total.length}</div>`
+    + sec('🏆 ハイスコア系', A.score, 'score')
+    + sec(`🏯 合計スコア系<small>（いまの合計 ${bestTotal().toLocaleString()}点）</small>`, A.total, 'total')
+    + sec('😈 破壊神系', A.wreck, 'wreck');
+}
+/* 称号一覧ができる前に出した自己ベストの分も、ハイスコア系の称号として登録しておく */
+function seedTitlesFromBest() {
+  const got = loadTitles(); let changed = false;
+  for (let i = 0; i < CONFIG.STAGES.length; i++) {
+    const b = loadBest(i); if (!b) continue;
+    for (const r of CONFIG.RANKS) if (b.score >= r.min && !got['rank:' + r.name]) { got['rank:' + r.name] = { n: 1 }; changed = true; }
+  }
+  for (const r of CONFIG.TOTAL_RANKS) if (bestTotal() >= r.min && !got['total:' + r.name]) { got['total:' + r.name] = { n: 1 }; changed = true; }
+  if (changed) saveTitles(got);
+}
+function titleCountText() {
+  const got = loadTitles(), A = allTitles(), all = [...A.score, ...A.total, ...A.wreck];
+  return `${all.filter(t => got[t.id]).length} / ${all.length}`;
+}
+
+function showResult(cleared) {
+  clearWreck();
+  S.phase = 'result'; hideBanner();
+  $('game').classList.add('hidden');
+  // 「ブチギレまであと何秒」= 今日のストレス増加ペース（回復抜き）が続いた場合に100%に届くまでの秒数
+  const rate = S.stressGain / Math.max(S.elapsed, 1);
+  const secLeft = Math.max(1, Math.round((100 - S.stress) / Math.max(rate, 0.05)));
+  const rageSec = Math.floor(S.rageAt);
+  const otSec = Math.floor(S.overtimeT);
+  // スコア：(売上＋耐えた秒数) × 難易度ボーナス × 完走ボーナス(ブチギレずに完走したら1.5倍)
+  const survived = Math.floor(S.elapsed);
+  const base = Math.round(S.sales * CONFIG.SCORE_PER_YEN + survived * CONFIG.SCORE_PER_SEC);
+  const stMul = stage().scoreMul || 1, clMul = cleared ? CONFIG.CLEAR_BONUS : 1;
+  const score = Math.round(base * stMul * clMul);
+  const pts = n => n.toLocaleString() + '点';
+  const wreck = cleared ? '' : `破壊の規模 Lv${S.rageLv}：${S.wreckName}`;
+  // 称号と自己ベスト（ステージごとに、この端末のブラウザに保存）
+  const rank = rankOf(score), next = CONFIG.RANKS[CONFIG.RANKS.indexOf(rank) - 1];
+  const alias = cleared ? '' : (S.wreckPick[S.rageLv] || {}).alias || '';   // 一番大きい暴れ方の異名
+  const best = loadBest(S.stage), isNew = !best || score > best.score;
+  if (isNew) saveBest(S.stage, { score, rank: rank.name, icon: rank.icon });
+  const fresh = unlockTitles(score, cleared);   // 初めて手に入れた称号（称号一覧に記録）
+  const mulText = [stMul !== 1 ? `難易度 ×${stMul}` : '', cleared ? `完走 ×${CONFIG.CLEAR_BONUS}` : ''].filter(Boolean).join('　');
+  const lesson = pick(ODAI.filter(o => o !== S.odai)).join('');   // レシートの「本日の教訓」（締めのひとことと別のもの）
+  const head = cleared ? `ブチギレまで あと約${secLeft}秒 だった`
+    : S.overtime ? `閉店後${otSec}秒、居座り客にブチギレた` : `開店から${rageSec}秒でブチギレた`;
+  const quote = S.heard.length ? pick(S.heard) : null;
+  const share = cleared
+    ? `【店員さんは神様です／${stage().name}「${stage().title}」】${STORE.shareName}の3分シフトをブチギレずに完走！\n称号「${rank.icon}${rank.name}」${alias ? `（異名：${alias}）` : ''}\nスコア ${pts(score)}（完走ボーナス×${CONFIG.CLEAR_BONUS}）\n売上 ${yen(S.sales)}／ブチギレまであと約${secLeft}秒だった…${otSec ? `\n（閉店後も${otSec}秒居座られた）` : ''}\n${CONFIG.HASHTAGS}`
+    : S.overtime ? `【店員さんは神様です／${stage().name}「${stage().title}」】閉店後も居座る客に、残業${otSec}秒でブチギレました…\n${wreck}\n称号「${rank.icon}${rank.name}」${alias ? `（異名：${alias}）` : ''}\nスコア ${pts(score)}\n${CONFIG.HASHTAGS}`
+    : `【店員さんは神様です／${stage().name}「${stage().title}」】${STORE.shareName}のシフト、開始${rageSec}秒でブチギレました…\n${wreck}\n称号「${rank.icon}${rank.name}」${alias ? `（異名：${alias}）` : ''}\nスコア ${pts(score)}\n${CONFIG.HASHTAGS}`;
+  const R = $('result');
+  R.innerHTML = `
+    <div class="rcard">
+      <div class="rshop">${STORE.shop}<br><small style="font-size:11px;letter-spacing:.1em">本日の勤務レシート　${stage().name}「${stage().title}」</small></div>
+      <div class="rtitle">${cleared ? '🏮 閉店！ブチギレずに完走' : '🤬 ブチギレ退勤'}</div>
+      <div class="rhead ${cleared ? '' : 'over'}">${head}</div>
+      ${cleared ? '' : `<div class="rwreck">${wreck}</div>`}
+      <div style="font-weight:900;font-size:13px">スコア ${isNew ? '<span class="rnew">NEW RECORD!</span>' : ''}</div>
+      <div class="rsales">${pts(score)}</div>
+      ${mulText ? `<div class="rbonus">${mulText}<br><small>${pts(base)} → ${pts(score)}</small></div>` : ''}
+      <div class="rbest">自己ベスト ${isNew ? pts(score) : `${pts(best.score)}（${best.icon} ${best.rank}）`}</div>
+      <div class="rrank">
+        <small>本日の称号</small>
+        <b>${rank.icon} ${rank.name}</b>
+        <span>${rank.note}</span>
+        ${alias ? `<em>異名：${alias}</em>` : ''}
+        ${next ? `<i>次の称号「${next.name}」まで あと${pts(next.min - score)}</i>` : '<i>最高の称号です</i>'}
+      </div>
+      ${fresh.length ? `<div class="rgot"><small>🏅 新しい称号を獲得！</small>${fresh.map(t => `<span>${t.icon} ${t.name}</span>`).join('')}<i>タイトル画面の「称号一覧」で見られます</i></div>` : ''}
+      <table class="rtable">
+        <tr><td>💴 本日の売上</td><td>${yen(S.sales)}</td></tr>
+        <tr><td>⏱ 耐えた時間</td><td>${survived}秒</td></tr>
+        <tr><td>🧾 対応した組数（会計完了）</td><td>${S.served}組</td></tr>
+        <tr><td>🚪 放置して怒って帰った組</td><td>${S.walkouts}組</td></tr>
+        <tr><td>🧹 片付けた卓</td><td>${S.cleaned}卓</td></tr>
+        <tr><td>💥 グラスを割って帰った組</td><td>${S.glassBroken}組</td></tr>
+        <tr><td>📝 注文ミス</td><td>${S.missOrder}回</td></tr>
+        <tr><td>✂️ オーダー取消</td><td>${S.cancels}回</td></tr>
+        <tr><td>💳 支払い方法ミス</td><td>${S.missPayType}回</td></tr>
+        <tr><td>🪙 お釣りミス</td><td>${S.missChange}回</td></tr>
+        <tr><td>🙏 聞き返した回数</td><td>${S.askAgain}回</td></tr>
+        <tr><td>💢 最大ストレス</td><td>${Math.floor(S.maxStress)}%</td></tr>
+        ${otSec ? `<tr><td>🌙 閉店後に居座られた</td><td>${otSec}秒</td></tr>` : ''}
+      </table>
+      ${quote ? `<div class="rquote">今日いちばん刺さった一言：「${quote}」</div>` : ''}
+      <div class="rlesson">本日の教訓<b>${lesson}</b></div>
+      <div class="rfact">実際の店員さんは、これを${CONFIG.REAL_SHIFT_HOURS}時間ほぼ休みなくやっています</div>
+      <div class="rbtns">
+        <button class="btn xbtn" id="shareBtn">𝕏 で結果をポスト</button>
+        <button class="btn primary" id="retryBtn">もう一回シフトに入る</button>
+        <a class="btn rfg-more-btn" href="${RFG_TOP}">🎮 他のゲームを見る</a>
+        <button class="btn small" id="toTitleBtn">タイトルへ</button>
+      </div>
+      <p class="rfg-foot dark">© RED FREE GAMES ・ <a href="${RFG_TOP}privacy.html" target="_blank" rel="noopener">プライバシー</a></p>
+    </div>`;
+  R.classList.remove('hidden');
+  $('shareBtn').onclick = () => {
+    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(share)}&url=${encodeURIComponent(CONFIG.SHARE_URL)}`;
+    window.open(url, '_blank', 'noopener');
+  };
+  $('retryBtn').onclick = startGame;
+  $('toTitleBtn').onclick = () => showTitle('home');
+}
+
+/* ============================================================
+   ■ 店の種類（今は居酒屋だけ。ほかの店を足すときは STORES に追加する）
+   遊び方の骨組み（呼ばれる→聞いて端末に打つ→会計、案内、片付け）は共通。
+   店ごとに、客・セリフ・商品・見た目・暴れ方・締めのひとことを差し替える
+   ============================================================ */
+const STORES = {};
+
+// ---- 居酒屋（今までの内容そのまま） ----
+STORES.izakaya = {
+  key: 'izakaya', label: '居酒屋', icon: '🏮', shop: '居酒屋 地獄亭', shareName: '居酒屋',
+  menu: MENU, types: TYPES, chatLines: CHAT_LINES, lingerLines: LINGER_LINES, entNag: ENT_NAG, wreck: WRECK, odai: ODAI,
+  moods: {},
+  stages: [{ title: '平日の早い時間', desc: '神客が多く、ペースもゆっくり。注文も少なめ' }, { title: '週末の夜', desc: 'いつもの居酒屋の夜' },
+    { title: '金曜の繁華街', desc: '横柄な客だらけでトラブル続出。ペースも速く、注文も多い' }],
+  howto: `①入口の客をタップ → 空いている席へ<b>案内</b>。放っておくと怒って帰る<br>
+      ②客が帰った卓はタップして<b>片付け</b>。途中でほかの対応をしても続きから<br>
+      ③🔔の卓をタップ → 言われた品を<b>同じ数だけ</b>ハンディに打って送信<br>
+      ④レジの客をタップ → <b>支払い方法</b>どおりに会計。現金は<b>お釣り</b>を組む<br>
+      ⑤ストレス100%で<b>ブチギレ終了</b>。3分耐えたら閉店`,
+  tx: {
+    lo: '📣 ラストオーダーでーす！', overtime: '🏮 閉店…のはずが、まだいる', seat: g => `${g.size}名様ご案内でーす！`,
+    reorder: ['追加いいですかー？', 'おい、追加！'], spot: i => `${i + 1}番`, entrance: '入口', mat: 'いらっしゃいませ', kanban: '入口<br>🚪',
+    labels: { seated: '品選び', ordering: '注文中', cooking: '調理中', eating: '食事中' }, deskSeated: '📖', deskOrdering: '📝', deskBusy: '',
+    dirty: '🍽️🍺🥢', dirtyBad: '🍺💥🍽️', dirtyLabel: '片付け タップ', dirtyBadLabel: '割れ物！タップ', badFloat: 'ガシャン…グラス割って帰った',
+    alert: (c, r, e) => `🔔注文待ち ${c}卓 ／ 🧾レジ待ち ${r}組 ／ 🚪入口 ${e}組`,
+    sheetTitle: g => `📝 ${g.table + 1}番卓の${g.reorder ? '追加' : ''}注文`, listen: '👂 注文を聞いています…', send: '👉 言われた品を同じ数だけ打って「送信」',
+    chatBtns: ['😊 そうなんですね〜', '😐 はぁ…', '📝 ご注文は？'], chatSmile: '（愛想笑い）そうなんですね〜', chatCold: 'え〜冷たくない？',
+    chatSteer: 'ご注文お決まりですか？', chatSteerFail: 'まあまあ、いいじゃん〜', chatGo: 'じゃ、注文ね〜', chatNoOrder: 'あ、特に用はないよ〜。がんばってね！',
+    qrShop: '居酒屋 ○○ 様',
+  },
+};
+
+/* 今の店（タイトルで選ぶ）。ゲーム中のデータはここから差し替える */
+let STORE = STORES.izakaya, TX = STORE.tx;
+function applyStore(key) {
+  STORE = STORES[key] || STORES.izakaya; TX = STORE.tx;
+  MENU = STORE.menu; MB = Object.fromEntries(MENU.map(m => [m.id, m])); TYPES = STORE.types;
+  CHAT_LINES = STORE.chatLines; LINGER_LINES = STORE.lingerLines; ENT_NAG = STORE.entNag;
+  WRECK = STORE.wreck; ODAI = STORE.odai;
+}
+
+/* 店内の奥の壁（店ごとに違う） */
+function wallHTML() {
+  const strip = m => `<span>${m.name}<small>　${m.price}円</small></span>`;
+  const half = Math.ceil(MENU.length / 2);
+  return `
+    <div class="wlans">${['酒', '串', '肴', '鮮', '宴', '飲'].map(c => `<div class="lan">${c}</div>`).join('')}</div>
+    <div class="wdeco">
+      <div class="tanzaku">${MENU.slice(0, half).map(strip).join('')}</div>
+      <div class="kitchen"><i><b>厨</b><b>房</b></i></div>
+      <div class="tanzaku">${MENU.slice(half).map(strip).join('')}</div>
+    </div>`;
+}
+/* ---------- タイトル：HOME（お店を選ぶ）→ 難易度を選ぶ ---------- */
+// お店カードの絵と説明、難易度画面の看板
+STORES.izakaya.tagline = '注文・割り勘・<br>閉店後の居座り客';
+STORES.izakaya.art = '<i>🏮</i><i>🍺</i><i>🏮</i>';
+STORES.izakaya.head = `<div class="facade">
+    <div class="lan l">酒</div><div class="lan r">肴</div>
+    <div class="signboard">居酒屋 地獄亭</div><div class="eave"></div>
+    <div class="noren"><span>地</span><span>獄</span><span>亭</span></div>
+  </div>`;
+let curStore = 'izakaya', titleView = 'home';
+function renderTitle() {
+  // 神様（店員）と、拝む客たち
+  $('godHead').innerHTML = headHTML({ sk: '#f6d3b3', hr: '#1d1410', st: 'short', m: 'pol' });
+  $('worship').innerHTML = Array.from({ length: 5 }, (_, i) =>
+    `<span class="w" style="--d:${(i * 0.17).toFixed(2)}s">${headHTML(makeLook(pick(['pol', 'n', 'party', 'pol'])))}<i>🙏</i></span>`).join('')
+    + '<em class="w-say">ありがたや〜</em>';
+  $('storeBtns').innerHTML = Object.values(STORES).map(s =>
+    `<button class="scard sc-${s.key}" data-store="${s.key}"><span class="sc-art">${s.art}</span>`
+    + `<b class="sc-name">${s.label}</b><small class="sc-tag">${s.tagline}</small><span class="sc-go">ここで働く ▶</span></button>`).join('');
+  // お店が1つだけの時は、カードを1枚だけ中央に置く
+  const n = Object.keys(STORES).length;
+  $('storeBtns').style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`;
+  $('storeBtns').style.maxWidth = n === 1 ? '280px' : '';
+  $('storeHead').textContent = n === 1 ? '今日の職場' : 'どのお店で働く？';
+  renderStageSel();
+}
+function renderStageSel() {
+  const st = STORES[curStore], onStage = titleView === 'stage';
+  // 画面は HOME／難易度選択／称号一覧 のどれか1つだけ
+  $('home').classList.toggle('hidden', titleView !== 'home');
+  $('titleBook').classList.toggle('hidden', titleView !== 'book');
+  if (titleView === 'book') { renderTitleBook(); $('titleBook').scrollTop = 0; }
+  $('bookCount').textContent = titleCountText();
+  $('stageSel').className = 'stagesel th-' + st.key + (onStage ? '' : ' hidden');
+  $('shopHead').innerHTML = st.head;
+  $('howto').innerHTML = st.howto;
+  $('stageBtns').innerHTML = CONFIG.STAGES.map((s, i) => {
+    const b = loadBest(i);   // 自己ベストと、そのときの称号
+    return `<button class="stagebtn s${i + 1}" data-stage="${i}"><span class="sn">${s.name}<small>${'★'.repeat(s.stars)}${'☆'.repeat(3 - s.stars)}</small></span><span class="st">${st.stages[i].title}</span><span class="sd">${st.stages[i].desc}</span>`
+      + `<span class="sbest">${b ? `🏆 ベスト ${b.score.toLocaleString()}点　${b.icon} ${b.rank}` : 'スコア倍率 ×' + (s.scoreMul || 1)}</span></button>`;
+  }).join('');
+  // 3ステージのハイスコア合計（まだ遊んでいないステージは0点として足す）
+  const bests = CONFIG.STAGES.map((s, i) => loadBest(i));
+  const sum = bests.reduce((a, b) => a + (b ? b.score : 0), 0), played = bests.filter(Boolean).length;
+  $('hiScore').innerHTML = `<small>3ステージのハイスコア合計</small><b>${sum.toLocaleString()}<span>点</span></b>`
+    + `<i>${bests.map((b, i) => `${CONFIG.STAGES[i].name.replace('ステージ', 'St.')} ${b ? b.score.toLocaleString() : '―'}`).join('　＋　')}</i>`
+    + (() => {   // 合計スコアの称号と、次の称号まで
+      const TR = CONFIG.TOTAL_RANKS, now = TR.find(r => sum >= r.min), nx = now ? TR[TR.indexOf(now) - 1] : TR[TR.length - 1];
+      return `<div class="hs-rank">${now ? `${now.icon} ${now.name}` : '称号なし'}</div>`
+        + `<em>${nx ? `次の称号「${nx.name}」まで あと${(nx.min - sum).toLocaleString()}点` : '最高の称号です'}</em>`;
+    })()
+    + (played < bests.length ? `<em>まだ遊んでいないステージがあります（${played} / ${bests.length}）</em>` : '');
+  if (titleView === 'stage') { $('title').scrollTop = 0; $('stageSel').scrollTop = 0; }
+  $('home').scrollTop = 0;
+}
+function showTitle(view = 'home') {
+  titleView = view; renderStageSel();
+  $('result').classList.add('hidden'); $('game').classList.add('hidden'); $('title').classList.remove('hidden');
+}
+/* ============================================================
+   ■ メインループ・初期化
+   ============================================================ */
+let lastTs = 0;
+function frame(ts) {
+  const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);   // タブ復帰時の大ジャンプを防ぐ
+  lastTs = ts;
+  if (S && S.phase === 'play' && !S.paused) update(dt);   // 一時停止中は時間を止める
+  if (S && S.phase !== 'result' && S.phase !== 'rage') render();   // ブチギレ演出中は店内を描き直さない
+  requestAnimationFrame(frame);
+}
+function updateHudHeight() {
+  const h = $('hud').offsetHeight;
+  if (h) document.documentElement.style.setProperty('--hudH', h + 'px');
+}
+function toggleMute() {
+  SFX.muted = !SFX.muted;
+  $('muteBtn').textContent = SFX.muted ? '🔇 音なし' : '🔊 音あり';
+  $('muteBtn2').textContent = SFX.muted ? '🔇 音なし' : '🔊 音あり';
+}
+// タイトル：店とステージのボタン
+seedTitlesFromBest();   // 前から遊んでいた人の自己ベストを称号一覧に反映
+renderTitle();
+$('storeBtns').addEventListener('click', e => {
+  const b = e.target.closest('[data-store]'); if (!b) return;
+  curStore = b.dataset.store; SFX.init(); SFX.tap();
+  // （店の記憶はなし。今は居酒屋だけ）
+  titleView = 'stage'; renderStageSel();
+});
+$('backHome').addEventListener('click', () => { SFX.tap(); titleView = 'home'; renderStageSel(); });
+$('openBook').addEventListener('click', () => { SFX.init(); SFX.tap(); titleView = 'book'; renderStageSel(); });
+$('closeBook').addEventListener('click', () => { SFX.tap(); titleView = 'stage'; renderStageSel(); });   // 難易度選択に戻る
+$('stageBtns').addEventListener('click', e => { const b = e.target.closest('[data-stage]'); if (b) startGame(+b.dataset.stage); });
+$('muteBtn').addEventListener('click', () => { SFX.init(); toggleMute(); });
+/* ---------- 一時停止・リタイヤ ---------- */
+function pauseGame() {
+  if (!S || S.phase !== 'play' || S.paused) return;
+  S.paused = true;
+  const t = Math.ceil(S.timeLeft), st = stage();
+  $('pzSub').textContent = `${st.name}「${st.title}」　${S.overtime ? '閉店後の残業中' : `残り ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}`;
+  $('pzMenu').classList.remove('hidden'); $('pzConfirm').classList.add('hidden');
+  $('pause').classList.remove('hidden');
+  SFX.tap();
+}
+function resumeGame() {
+  if (!S || !S.paused) return;
+  S.paused = false; lastTs = performance.now();   // 止めていた間の時間を進めない
+  $('pause').classList.add('hidden');
+  SFX.tap();
+}
+function hidePause() { if (S) S.paused = false; $('pause').classList.add('hidden'); }
+function retireGame() {
+  hidePause(); closeModal(); clearWreck(); hideBanner();
+  S.phase = 'result';   // 進行も描画も止める
+  showTitle('home');
+}
+$('pauseBtn').addEventListener('click', pauseGame);
+$('pzResume').addEventListener('click', resumeGame);
+$('muteBtn2').addEventListener('click', toggleMute);
+$('pzRestart').addEventListener('click', () => { const st = S.stage; hidePause(); startGame(st); });
+$('pzRetire').addEventListener('click', () => { SFX.tap(); $('pzMenu').classList.add('hidden'); $('pzConfirm').classList.remove('hidden'); });
+$('pzNo').addEventListener('click', () => { SFX.tap(); $('pzConfirm').classList.add('hidden'); $('pzMenu').classList.remove('hidden'); });
+$('pzYes').addEventListener('click', retireGame);
+// 別のアプリやタブに切り替えたら自動で一時停止。PCは Esc キーでも開け閉めできる
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (S && S.paused) resumeGame(); else pauseGame();
+});
+window.addEventListener('resize', () => { updateHudHeight(); if (S && S.phase !== 'result') buildTables(); });   // 向きが変わると配置も変わるので組み直す
+requestAnimationFrame(frame);
+
+/* =========================================================
+   RED FREE GAMES 共通：他のゲーム・フッター・アクセス解析
+   ========================================================= */
+const RFG_TOP = 'https://red-freegames.github.io/';
+/* アクセス解析（Googleアナリティクス4）。本番（github.io）でだけ計測する。画面には何も出さない */
+const GA_ID = 'G-FC7LD0DJTQ';
+if (GA_ID && /\.github\.io$/.test(location.hostname)) {
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID, { page_title: '店員さんは神様です' });
+  const s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+}
+
+// デバッグ用：コンソールから __G.S で状態を確認できる
+window.__G = { get S() { return S; }, CONFIG };
+</script>
+</body>
+</html>
