@@ -402,6 +402,8 @@ body{font-family:var(--f);color:var(--paper);background:var(--night);
   border:3px solid #000;border-bottom:0;border-radius:18px 18px 0 0;padding:10px 12px calc(8px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   display:flex;flex-direction:column;gap:7px;animation:slideUp .18s ease-out;box-shadow:0 -8px 30px #000}
 #sheet.shakeit{animation:shake .3s}
+/* 中身が多いときに部品が押しつぶされて消えないように（お釣り表示が潰れて見えなくなる不具合の対策） */
+#sheet>*{flex-shrink:0}
 .sh-head{display:flex;align-items:center;gap:8px}
 .sh-title{flex:1;font-weight:900;font-size:17px}
 .tag{display:inline-block;font-size:12px;background:var(--gold);color:var(--ink);border-radius:8px;padding:2px 7px;vertical-align:middle}
@@ -496,7 +498,7 @@ body{font-family:var(--f);color:var(--paper);background:var(--night);
 .ask .say{flex:1;font-weight:900;font-size:19px}
 .ask .say small{display:block;font-size:11px;color:#777}
 .guide{font-weight:900;font-size:14px;text-align:center;color:var(--gold)}
-.pay .lines{min-height:0;max-height:64px}
+.pay .lines{flex:none;height:auto;min-height:0;max-height:52px}
 .pay .lines:empty{display:none}
 .pay-methods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pay-methods .btn{padding:10px 2px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -517,7 +519,7 @@ body{font-family:var(--f);color:var(--paper);background:var(--night);
 .calc .chg{background:#d0381f;color:#fff}
 .calc .chg .v{font-size:26px}
 /* 釣り銭トレー（キャッシュドロア） */
-.tray{min-height:56px;background:linear-gradient(#2b2e33,#17191c);border:3px solid #000;border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;box-shadow:inset 0 4px 10px #000}
+.tray{min-height:48px;background:linear-gradient(#2b2e33,#17191c);border:3px solid #000;border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;box-shadow:inset 0 4px 10px #000}
 .tray .ph{font-size:13px;color:#9a9a9a;font-weight:800}
 .traysum{font-weight:900;font-size:14px;text-align:center}
 .traysum b{font-size:18px}
@@ -526,15 +528,36 @@ body{font-family:var(--f);color:var(--paper);background:var(--night);
 .coins{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;justify-items:center}
 .money{font:inherit;font-weight:900;cursor:pointer;border:2px solid #000;color:var(--ink);box-shadow:0 4px 0 #000}
 .money:active{transform:translateY(4px);box-shadow:none}
-.money.bill{border-radius:6px;height:clamp(56px,9vh,72px);font-size:clamp(17px,4.8vw,22px);
+.money.bill{border-radius:6px;height:clamp(46px,8vh,72px);font-size:clamp(17px,4.8vw,22px);
   background-image:radial-gradient(ellipse at 76% 50%,rgba(0,0,0,.14) 0 16%,transparent 17%),linear-gradient(90deg,rgba(255,255,255,.35) 0 4%,transparent 4% 96%,rgba(255,255,255,.35) 96%)}
-.money.coin{border-radius:999px;width:clamp(64px,18vw,80px);height:clamp(64px,18vw,80px);font-size:clamp(19px,5.4vw,24px);
+.money.coin{border-radius:999px;width:clamp(54px,min(18vw,10vh),80px);height:clamp(54px,min(18vw,10vh),80px);font-size:clamp(19px,5.4vw,24px);
   box-shadow:0 4px 0 #000,inset 0 0 0 5px rgba(255,255,255,.35),inset 0 -8px 10px -4px rgba(0,0,0,.3)}
 .money small{font-size:.6em}
 .m10000{background-color:#d9bc8f}.m5000{background-color:#c9b5ea}.m1000{background-color:#aed4ee}
 .m500{background-color:#e9c95a}.m100{background-color:#dcdcdc}.m50{background-color:#f0f0f0}.m10{background-color:#cf8f52}
 .chip{font:inherit;font-weight:900;font-size:15px;border:2px solid #000;padding:5px 9px;cursor:pointer;color:var(--ink)}
 .chip.bill{border-radius:5px}.chip.coin{border-radius:999px;min-width:40px}
+/* 会計シートをスマホで1画面に収める（お釣り表示が画面外に出ないように） */
+#sheet.pay{gap:5px}
+#sheet.pay .ask{padding:4px 10px}
+#sheet.pay .ask .speaker{font-size:28px}
+#sheet.pay .ask .say{font-size:17px}
+#sheet.pay .guide{font-size:13px}
+#sheet.pay .calc>div{padding:3px 2px}
+#sheet.pay .tray{min-height:44px;padding:4px;gap:4px}
+#sheet.pay .chip{font-size:13px;padding:3px 7px}
+#sheet.pay .traysum{font-size:13px;line-height:1.2}
+#sheet.pay .traysum b{font-size:16px}
+#sheet.pay .money.bill{height:clamp(44px,7vh,72px)}
+#sheet.pay .money.coin{width:clamp(52px,min(18vw,9vh),80px);height:clamp(52px,min(18vw,9vh),80px)}
+@media (max-height:620px){
+  #sheet.pay{gap:4px;padding-top:7px}
+  #sheet.pay .lines{max-height:38px}
+  #sheet.pay .steps{font-size:11px}
+  #sheet.pay .money.bill{height:40px}
+  #sheet.pay .money.coin{width:50px;height:50px;font-size:16px;line-height:1.05}
+  #sheet.pay .sh-foot .btn{padding-top:8px;padding-bottom:8px}
+}
 
 /* ---------- 演出 ---------- */
 #fx{position:absolute;inset:0;pointer-events:none;z-index:50;overflow:hidden}
